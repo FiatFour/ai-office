@@ -358,6 +358,10 @@ jobs:
         run: |
           node src/e2e/firewall.mjs
           if ($LASTEXITCODE -ne 0) { throw "the firewall lane failed" }
+      - name: Action items (denial, Allow, retry, Resume, no Allow for a fronting host) and its artboard compare
+        run: |
+          node src/e2e/action-items.mjs
+          if ($LASTEXITCODE -ne 0) { throw "the action items lane failed" }
       - name: QC gate screen (a scripted review round, CHANGES then READY, no merge control) and its artboard compare
         run: |
           node src/e2e/prs.mjs

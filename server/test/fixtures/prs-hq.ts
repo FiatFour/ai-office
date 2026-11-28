@@ -8,6 +8,7 @@ import { github } from '../../githost/github.ts';
 import { fileLog } from '../../githost/host.ts';
 import { startHq } from '../../hq.ts';
 import { cagesMode } from '../../modes/cages.ts';
+import type { Denial } from '../../sandbox/firewall.ts';
 import { withChanges } from '../../snapshot/changes.ts';
 import { FakeGithub } from '../fakes/github-api.ts';
 import { SCRIPTS, TICKETS } from './factory.ts';
@@ -34,11 +35,15 @@ const held: typeof agent = {
 };
 
 const shared = { repo: 'acme/app', base: 'main', tickets: TICKETS };
+let deny: (denial: Denial) => void = () => {};
 const hq = await startHq({
   home,
   port: 0,
   assets,
-  makeDriver: async () => null,
+  makeDriver: async (_hq, onDenial) => {
+    deny = onDenial;
+    return null;
+  },
   mode: withBriefs(
     withChanges(
       cagesMode({
@@ -58,11 +63,14 @@ const hq = await startHq({
 });
 
 createInterface({ input: process.stdin }).on('line', (line) => {
-  const [command, argument] = line.split(' ');
+  const [command, argument, reason = 'not-allowlisted'] = line.split(' ');
   if (command === 'release') release();
   if (command === 'merge') fake.mergeByHuman(Number(argument));
   // A check that turns red on the head of a branch, as a late CI job would.
   if (command === 'red') fake.setStatus(fake.refs.get(argument ?? '') ?? '', 'late', 'failure');
+  // One denial of `<host>:443` by the author, as the egress proxy reports it.
+  if (command === 'deny')
+    deny({ host: argument ?? '', port: 443, agent: 'nova', reason, at: new Date().toISOString() });
   const reply = command === 'calls' ? fake.calls.map(({ method, path }) => `${method} ${path}`) : [];
   process.stdout.write(`${JSON.stringify(reply)}\n`);
 });

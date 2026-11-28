@@ -14,7 +14,7 @@ const IMAGE = 'aw-test-cage:1';
 const CONTEXT = join(ROOT, 'server', 'test', 'sandbox');
 const run = promisify(execFile);
 
-const ensureImage = () => {
+export const ensureImage = () => {
   try {
     execFileSync('docker', ['image', 'inspect', IMAGE], { stdio: 'ignore' });
   } catch {
@@ -25,7 +25,7 @@ const ensureImage = () => {
 };
 
 /** @param {string} dir */
-const fixture = (dir) => {
+export const fixture = (dir) => {
   const source = join(dir, 'source');
   mkdirSync(source);
   const git = (/** @type {string[]} */ ...args) =>
@@ -53,13 +53,13 @@ const fixture = (dir) => {
 };
 
 /** One CONNECT from inside the cage to the proxy, under the claimed name. @param {string} container @param {string} host */
-const connectFrom = async (container, host) => {
+export const connectFrom = async (container, host) => {
   const script = `const u=new URL(process.env.HTTPS_PROXY);const r=require('http').request({host:u.hostname,port:u.port,method:'CONNECT',path:'${host}:443',headers:{'Proxy-Authorization':'Basic '+Buffer.from('vega:x').toString('base64')},timeout:8000});r.on('connect',s=>{console.log(s.statusCode);process.exit(0)});r.on('error',e=>{console.log(e.code);process.exit(0)});r.end()`;
   return (await run('docker', ['exec', container, 'node', '-e', script])).stdout.trim();
 };
 
 /** @param {string} url @param {string} path @param {unknown} body */
-const post = async (url, path, body) => {
+export const post = async (url, path, body) => {
   const res = await fetch(`${url}${path}`, { method: 'POST', body: JSON.stringify(body) });
   const json = await res.json();
   if (!res.ok) throw new Error(`POST ${path} ${res.status} ${JSON.stringify(json)}`);

@@ -13,6 +13,7 @@ interface Pr {
   merged: boolean;
   draft: boolean;
   updated: number;
+  labels: string[];
 }
 
 interface Review {
@@ -205,6 +206,7 @@ export class FakeGithub {
       merged: pr.merged,
       draft: pr.draft,
       merged_at: pr.merged ? iso(pr.updated) : null,
+      labels: pr.labels.map((name) => ({ name })),
       user: { login: pr.author },
       head: { ref: pr.head, sha: this.refs.get(pr.head) ?? '', repo },
       base: { ref: pr.base, sha: this.refs.get(pr.base) ?? '', repo },
@@ -335,6 +337,7 @@ export class FakeGithub {
         merged: false,
         draft: input.draft === true,
         updated: this.tick(),
+        labels: [],
       };
       this.prs.push(pr);
       return ok(this.prObject(pr), 201);
@@ -429,6 +432,14 @@ export class FakeGithub {
             })),
         );
       return fail(404, 'Not Found');
+    }
+    m = method === 'POST' ? /^\/issues\/(\d+)\/labels$/.exec(rest) : null;
+    if (m) {
+      const pr = this.prs.find((p) => p.number === Number(m?.[1]));
+      if (pr === undefined) return fail(404, 'Not Found');
+      pr.labels = [...new Set([...pr.labels, ...(input.labels as string[])])];
+      pr.updated = this.tick();
+      return ok(pr.labels.map((name) => ({ name })));
     }
     m = /^\/issues\/(\d+)\/comments$/.exec(rest);
     if (m) {

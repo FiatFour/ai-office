@@ -6,6 +6,7 @@ import {
   type Change,
   type CommandKind,
   type Event,
+  factoryOf,
   type State,
   type TaskId,
   toLogin,
@@ -16,6 +17,7 @@ import { BlockedSites } from '../blocked.ts';
 import { briefMarker, mergeBrief, type ReviewRound, renderBrief } from '../brief/merge-brief.ts';
 import { InvalidEvent } from '../events.ts';
 import {
+  type ChangeFact,
   type ChangeSnapshot,
   type CheckFailure,
   type CommentFact,
@@ -29,6 +31,7 @@ import {
   toPoll,
 } from '../githost/host.ts';
 import { inlineCode, plainLine, quoteBlock, TASK_ID, unquote } from '../githost/sanitize.ts';
+import { factoryLabel, routeChange } from '../githost/watch.ts';
 import type { Executor } from '../hq.ts';
 import { type Denial, NOT_ALLOWLISTED } from '../sandbox/firewall.ts';
 import { siteOf } from '../sandbox/site.ts';
@@ -341,21 +344,31 @@ export const cagesMode = (options: CagesOptions): ModeFactory => {
       });
     };
 
+    const openOn = async (task: TaskId): Promise<ChangeFact | null> => {
+      const found = await host.findChange(repo, branchOf(task));
+      if (found !== null && routeChange(found) !== task)
+        throw new Error(
+          `PR ${found.number} on ${found.branch} is labelled ${found.labels?.join(', ')}, not ${factoryLabel(factoryOf(task))}`,
+        );
+      return found;
+    };
+
     const author = async (job: Extract<Job, { kind: 'author' }>) => {
       const task = job.box.id;
       const branch = branchOf(task);
-      const existing = await host.findChange(repo, branch);
+      const existing = await openOn(task);
       if (existing !== null) return void (await poll(existing.number));
       const ticket = ticketOf(task);
       const head = await runAuthor(task, job.box.worker ?? options.author, 0, []);
       abort.signal.throwIfAborted();
       const opened =
-        (await host.findChange(repo, branch)) ??
+        (await openOn(task)) ??
         (await host.openChange(repo, {
           branch,
           base: options.base,
           title: changeTitle(ticket),
           body: workOrder(ticket),
+          label: factoryLabel(factoryOf(task)),
         }));
       await settle(opened.number, head);
     };

@@ -10,6 +10,7 @@ interface Mr {
   author: string;
   state: 'opened' | 'closed' | 'merged';
   updated: number;
+  labels: string[];
 }
 
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -56,6 +57,7 @@ export class FakeGitlab {
       source_project_id: 7,
       target_project_id: 7,
       author: { username: mr.author },
+      labels: mr.labels,
       state: mr.state,
       sha: this.branches.get(mr.source)?.commit ?? '',
       web_url: `https://gitlab.com/${this.repo}/-/merge_requests/${mr.iid}`,
@@ -126,6 +128,7 @@ export class FakeGitlab {
         author: account,
         state: 'opened',
         updated: this.tick(),
+        labels: input.labels === undefined ? [] : String(input.labels).split(','),
       };
       this.mrs.push(mr);
       return ok(this.mrObject(mr), 201);

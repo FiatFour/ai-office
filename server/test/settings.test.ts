@@ -215,6 +215,8 @@ describe.skipIf(!canSpawnTs)('the language is per user, not per factory', () => 
   it('refuses a language it does not have and a command that does not open HQ', () => {
     const { root, state, cli } = person();
     const repo = repoAt(root, 'one');
+    // A refusal that stops working would leave an HQ running.
+    cleanups.push(() => cli(repo, 'stop'));
     expect(cli(repo, 'open', '--no-open', '--lang', 'fr')).toMatchObject({ code: 2 });
     expect(cli(repo, 'open', '--no-open', '--lang')).toMatchObject({ code: 2 });
     expect(cli(repo, 'ls', '--lang', 'th')).toMatchObject({ code: 2 });

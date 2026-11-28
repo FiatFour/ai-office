@@ -73,7 +73,8 @@ Known limits:
 - Attempts more than 10 minutes apart never add up. A cage that waits out the window sends at most 2 identical and 9 distinct denied requests in each burst.
 - When all 100 website items are refused ones, a new site gets no item until one expires. It is still on `/blocked`.
 - A website item and its refusal are in memory. A restart, or 24 quiet hours, forgets them.
-- The floor does not show that a worker is paused. `/blocked`, `snapshot.paused` and the resume route do. The Action items screen (P3-19) is where Resume belongs.
+- The Action items list shows a paused worker with Resume, and the floor counts it as one item. `/blocked` and `snapshot.paused` name it too.
+- Dismiss (`POST /api/actions/dismiss {site}`) hides a website item until the next denial of that site. It opens nothing, resumes nobody and keeps what HQ learned, so a refused site stays refused. A dismissal is in memory.
 
 ## Consequences
 

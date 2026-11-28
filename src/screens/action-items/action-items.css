@@ -1,0 +1,175 @@
+.drawer:has(.ai) {
+  width: min(620px, 100%);
+}
+.ai-page {
+  width: min(620px, 100%);
+  margin: 0 0 0 auto;
+  padding: 12px;
+}
+.ai-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-bottom: 3px solid var(--ink);
+  padding-bottom: 8px;
+}
+.ai-head h1 {
+  margin: 0;
+  font-size: 20px;
+  color: var(--yellow);
+}
+.ai-mute {
+  font-size: 13px;
+  color: var(--mute);
+}
+.ai-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ai-filter {
+  min-height: 32px;
+  padding: 0 10px;
+  background: #454b55;
+  font-size: 12px;
+  font-weight: 700;
+  border: 2px solid var(--ink);
+  cursor: pointer;
+}
+.ai-filter[aria-pressed="true"] {
+  background: var(--yellow);
+  color: var(--ink);
+}
+.ai .ticket {
+  position: relative;
+  gap: 8px;
+  padding: 10px 12px 10px 34px;
+  border-left-width: 2px;
+  border-left-color: var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+.ai .ticket::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 22px;
+  background:
+    radial-gradient(circle at 50% 18%, var(--steel) 4px, transparent 4.5px),
+    radial-gradient(circle at 50% 50%, var(--steel) 4px, transparent 4.5px),
+    radial-gradient(circle at 50% 82%, var(--steel) 4px, transparent 4.5px), var(--tone);
+  border-right: 2px dashed var(--ink);
+}
+.ai::before {
+  content: "";
+  display: block;
+  height: 6px;
+  margin-top: 8px;
+  background: repeating-linear-gradient(135deg, var(--yellow) 0 8px, var(--ink) 8px 16px);
+}
+.ai .ticket[data-tone="website"] {
+  --tone: #ffa726;
+}
+.ai .ticket[data-tone="decision"] {
+  --tone: #42a5f5;
+}
+.ai .ticket[data-tone="review"] {
+  --tone: #66bb6a;
+}
+.ai .ticket[data-tone="paused"] {
+  --tone: #ff7043;
+}
+.ai .ticket p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ai .ticket .ai-mute {
+  color: #454b55;
+}
+.ai .ticket code {
+  font-family: "VT323", "Sarabun", monospace;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.ai .ticket .ai-stamp {
+  padding: 1px 6px;
+  font-size: 11px;
+  color: var(--ink);
+  background: var(--tone);
+  border: 2px solid var(--ink);
+}
+.ai-top,
+.ai-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+.ai .ticket .ai-refused {
+  color: #8a1c19;
+  font-weight: 700;
+}
+.ai-brief {
+  margin: 0;
+  padding: 8px 10px;
+  background: #fff;
+  border: 2px solid var(--ink);
+  font-size: 13px;
+}
+.ai-brief div {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr);
+  gap: 10px;
+}
+.ai-brief dt {
+  color: #565d68;
+  font-weight: 700;
+}
+.ai-brief dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ai-btn,
+.ai .ticket a.ai-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 12px;
+  background: #e3e6ea;
+  color: #1f2328;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  border: 2px solid var(--ink);
+  cursor: pointer;
+}
+.ai-btn.ai-go {
+  background: #66bb6a;
+  color: var(--ink);
+}
+.ai .ticket a.ai-btn.ai-primary {
+  background: var(--yellow);
+  color: var(--ink);
+}
+.ai-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.ai-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 24px;
+  text-align: center;
+  background: var(--ink);
+  border: 2px dashed #66bb6a;
+}
+.ai-empty b {
+  color: #66bb6a;
+}

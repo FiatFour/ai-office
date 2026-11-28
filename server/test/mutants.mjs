@@ -1265,6 +1265,72 @@ const MUTANTS = [
     edits: [['server/githost/github.ts', "added: lines(file, 'additions'),", 'added: null,']],
     tests: ['server/test/brief.test.ts'],
   },
+  {
+    name: 'actions-allow-resumes',
+    claim: 'Allow never resumes a paused worker',
+    edits: [
+      [
+        'server/hq.ts',
+        '    const handled = mode?.route(',
+        "    if (url.pathname === '/api/actions/allow') for (const worker of blocked.paused()) blocked.resume(worker);\n    const handled = mode?.route(",
+      ],
+    ],
+    tests: ['server/test/action-items.test.ts'],
+  },
+  {
+    name: 'actions-dismiss-resumes',
+    claim: 'Dismiss never resumes a paused worker',
+    edits: [
+      [
+        'server/hq.ts',
+        '    const handled = mode?.route(',
+        "    if (url.pathname === '/api/actions/dismiss') for (const worker of blocked.paused()) blocked.resume(worker);\n    const handled = mode?.route(",
+      ],
+    ],
+    tests: ['server/test/action-items.test.ts'],
+  },
+  {
+    name: 'actions-dismiss-hides-nothing',
+    claim: 'a dismissed website leaves the list',
+    edits: [['server/modes/cages.ts', ' && !dismissed.has(denial.site)', '']],
+    tests: ['server/test/action-items.test.ts'],
+  },
+  {
+    name: 'actions-dismiss-for-ever',
+    claim: 'the next denial brings a dismissed website back',
+    edits: [['server/modes/cages.ts', '        dismissed.delete(key.site);\n', '']],
+    tests: ['server/test/action-items.test.ts'],
+  },
+  {
+    name: 'actions-dismiss-as-allowed',
+    claim: 'Dismiss is not an Allow that hides the site for good',
+    edits: [['server/modes/cages.ts', 'dismissed.add(site);', 'allowed.add(site);']],
+    tests: ['server/test/action-items.test.ts'],
+  },
+  {
+    name: 'actions-dismiss-any-name',
+    claim: 'only a waiting website can be dismissed',
+    edits: [
+      [
+        'server/modes/cages.ts',
+        "if (typeof site !== 'string' || denials.get(site, Date.now()) === undefined)",
+        "if (typeof site !== 'string')",
+      ],
+    ],
+    tests: ['server/test/action-items.test.ts'],
+  },
+  {
+    name: 'actions-fronting-allowed',
+    claim: 'a fronting denial gets no Allow',
+    edits: [
+      [
+        'server/modes/cages.ts',
+        'const allow = valid !== null && denial.reason === NOT_ALLOWLISTED;',
+        'const allow = valid !== null;',
+      ],
+    ],
+    tests: ['server/test/action-items.test.ts'],
+  },
 ];
 
 const only = process.argv.slice(2);

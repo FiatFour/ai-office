@@ -1,4 +1,5 @@
 import type { Brief, BriefAnswer, TimelineEntry } from '../../../server/brief/store.ts';
+import { inFactory } from '../../floor/factory.ts';
 
 export type { Brief, BriefAnswer, TimelineEntry };
 
@@ -10,7 +11,11 @@ export type Page =
   | { readonly phase: 'error'; readonly message: string }
   | { readonly phase: 'read'; readonly answer: BriefAnswer };
 
-export const taskOf = (search: string): string | null => new URLSearchParams(search).get('task') || null;
+/** The task the page is opened for. A factory's address names no task of another factory. */
+export const taskOf = (search: string, factory: string | null = null): string | null => {
+  const task = new URLSearchParams(search).get('task') || null;
+  return task !== null && inFactory(factory, task) ? task : null;
+};
 
 export const fetchBrief = async (task: string, ask: typeof fetch = fetch): Promise<Page> => {
   try {

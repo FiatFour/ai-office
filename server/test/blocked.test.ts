@@ -108,6 +108,13 @@ describe('BlockedLog', () => {
     expect(log.record(attempt()).entry.repeats).toBe(1);
     expect(log.isPaused('nova')).toBe(false);
   });
+
+  it('resume leaves the counts of a worker whose name only starts the same', () => {
+    const log = new BlockedLog();
+    for (let i = 0; i < REPEAT_LIMIT - 1; i++) log.record(attempt({ worker: 'nova2' }));
+    log.resume('nova');
+    expect(log.record(attempt({ worker: 'nova2' })).paused).toBe(true);
+  });
 });
 
 describe('BlockedLog window', () => {
@@ -152,6 +159,16 @@ describe('BlockedLog window', () => {
     expect(log.size().streaks).toBe(MAX_STREAKS);
     expect(log.record(attempt({ worker: 'busy' }, 6)).paused).toBe(true);
     expect(log.record(attempt({ worker: 'quiet' }, 7)).entry.repeats).toBe(1);
+  });
+
+  it('evicts by the latest denial of a streak, not by its first', () => {
+    const log = new BlockedLog();
+    log.record(attempt({ worker: 'early-but-active' }, 0));
+    log.record(attempt({ worker: 'quiet' }, 1));
+    log.record(attempt({ worker: 'early-but-active' }, 2));
+    for (let n = 0; n < MAX_STREAKS - 1; n++) log.record(attempt({ worker: `w${n}` }, 3));
+    expect(log.record(attempt({ worker: 'early-but-active' }, 4)).paused).toBe(true);
+    expect(log.record(attempt({ worker: 'quiet' }, 5)).entry.repeats).toBe(1);
   });
 
   it('pauses within nineteen denials whatever the details and gaps under the window', () => {

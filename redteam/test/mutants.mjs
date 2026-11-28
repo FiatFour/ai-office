@@ -350,6 +350,24 @@ const MUTANTS = [
     tests: [BLOCKED],
   },
   {
+    name: 'streak-keeps-insert-order',
+    claim: 'the streak map evicts the longest quiet streak, not the first one it saw',
+    edits: [
+      [
+        'server/blocked.ts',
+        '    this.streaks.delete(id);\n    this.streaks.set(id, { last: attempt.at, counts });',
+        '    this.streaks.set(id, { last: attempt.at, counts });',
+      ],
+    ],
+    tests: [BLOCKED],
+  },
+  {
+    name: 'resume-matches-worker-prefix',
+    claim: 'resuming a worker keeps the counts of a worker whose name starts with its name',
+    edits: [['server/blocked.ts', 'if (id.startsWith(`${worker}\\u0000`))', 'if (id.startsWith(worker))']],
+    tests: [BLOCKED],
+  },
+  {
     name: 'sites-uncapped',
     claim: 'the website items stay under their cap',
     edits: [['server/blocked.ts', 'if (before === undefined && this.sites.size >= this.max) {', 'if (this.max < 0) {']],

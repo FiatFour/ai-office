@@ -1,17 +1,9 @@
 // biome-ignore-all lint/suspicious/noTemplateCurlyInString: the tests feed source text with ${} to the key scanner
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { langFromLocale } from '@agent-works/core/lang';
 import { describe, expect, it } from 'vitest';
-import {
-  buildResources,
-  i18n,
-  initI18n,
-  langFromLocale,
-  persistLang,
-  pickLang,
-  STORAGE_KEY,
-  type Tree,
-} from '../floor/i18n.ts';
+import { buildResources, i18n, initI18n, pickLang, type Tree } from '../floor/i18n.ts';
 import { ACTION_KINDS, MOODS, PANEL } from '../floor/model.ts';
 import actionItems from '../locales/en/action-items.json' with { type: 'json' };
 import en from '../locales/en/floor.json' with { type: 'json' };
@@ -371,20 +363,12 @@ describe('locale files', () => {
 });
 
 describe('language choice', () => {
-  it('takes the ?lang= ask first, then the saved choice, then the browser locale', () => {
+  it('takes the ?lang= ask first, then the choice HQ keeps, then the browser locale', () => {
     expect(pickLang('th', 'en', 'en-US')).toBe('th');
     expect(pickLang(null, 'th', 'en-US')).toBe('th');
     expect(pickLang(null, 'en', 'th-TH')).toBe('en');
     expect(pickLang(null, null, 'th-TH')).toBe('th');
     expect(pickLang('fr', 'de', 'en-US')).toBe('en');
-  });
-
-  it('writes the language to the page and to storage', () => {
-    const root = { lang: 'en' };
-    const saved: [string, string][] = [];
-    persistLang('th', root, { setItem: (key, value) => saved.push([key, value]) });
-    expect(root.lang).toBe('th');
-    expect(saved).toEqual([[STORAGE_KEY, 'th']]);
   });
 
   it('falls back to English, not Thai, for a key one file lacks', async () => {

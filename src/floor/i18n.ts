@@ -1,19 +1,10 @@
+import { isLang, type Lang, langFromLocale } from '@agent-works/core/lang';
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
-export const LANGS = ['en', 'th'] as const;
-export type Lang = (typeof LANGS)[number];
-export const STORAGE_KEY = 'agent-works.lang';
 
-export const langFromLocale = (locale: string | undefined): Lang =>
-  locale?.toLowerCase().startsWith('th') ? 'th' : 'en';
-
+/** `?lang=` is a one-off ask of this page, `saved` is what HQ keeps for the person, the browser locale covers a page with no HQ answer. */
 export const pickLang = (asked: string | null, saved: string | null, locale: string | undefined): Lang =>
-  [asked, saved].find((value): value is Lang => LANGS.includes(value as Lang)) ?? langFromLocale(locale);
-
-export const persistLang = (lang: Lang, root: { lang: string }, store: Pick<Storage, 'setItem'>): void => {
-  root.lang = lang;
-  store.setItem(STORAGE_KEY, lang);
-};
+  [asked, saved].find(isLang) ?? langFromLocale(locale);
 
 export type Tree = { readonly [key: string]: string | Tree };
 

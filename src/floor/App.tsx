@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Drawer } from './Drawer.tsx';
-import { LANGS, type Lang } from './i18n.ts';
 import { ModeChip } from './ModeChip.tsx';
 import { floorView, type Mood, PANEL, panelOf, type WorkerView } from './model.ts';
 import { Scene } from './Scene.tsx';
@@ -57,7 +56,7 @@ const Card = ({ worker, onClose }: { worker: WorkerView; onClose: () => void }) 
   );
 };
 
-const Floor = ({ lang, onLang }: { lang: Lang; onLang: (lang: Lang) => void }) => {
+const Floor = () => {
   const { t } = useTranslation();
   const hq = useHq();
   const view = useMemo(() => (hq.snapshot === null ? null : floorView(hq.snapshot)), [hq.snapshot]);
@@ -225,22 +224,12 @@ const Floor = ({ lang, onLang }: { lang: Lang; onLang: (lang: Lang) => void }) =
         </div>
       )}
 
-      {drawer === null ? null : (
-        <Drawer
-          kind={drawer}
-          view={view}
-          hq={hq}
-          lang={lang}
-          langs={LANGS}
-          onLang={onLang}
-          onClose={() => setDrawer(null)}
-        />
-      )}
+      {drawer === null ? null : <Drawer kind={drawer} view={view} hq={hq} onClose={() => setDrawer(null)} />}
     </div>
   );
 };
 
-export const App = (props: { lang: Lang; onLang: (lang: Lang) => void }) => {
+export const App = () => {
   const [hash, setHash] = useState(location.hash);
   useEffect(() => {
     const onHash = (): void => setHash(location.hash);
@@ -248,5 +237,5 @@ export const App = (props: { lang: Lang; onLang: (lang: Lang) => void }) => {
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
   const route = routeFromHash(hash, ROUTES);
-  return route === null ? <Floor {...props} /> : <ScreenHost route={route} />;
+  return route === null ? <Floor /> : <ScreenHost route={route} />;
 };

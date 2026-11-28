@@ -23,10 +23,12 @@ const APP = 'src/floor/App.tsx';
 const PF_MODEL = 'src/screens/preflight/model.ts';
 const PF_SCREEN = 'src/screens/preflight/screen.tsx';
 const DRAWER = 'src/floor/Drawer.tsx';
+const LANG_TS = 'packages/core/src/lang.ts';
+const SET_VIEW = 'src/screens/settings/view.tsx';
 const AI_MODEL = 'src/screens/action-items/model.ts';
 const AI_VIEW = 'src/screens/action-items/view.tsx';
 
-/** @type {Array<{ name: string, claim: string, tier?: 'e2e' | 'lane9' | 'gates' | 'interrupt' | 'preflight' | 'prs' | 'brief' | 'actions', edits: Array<[file: string, find: string, replace: string]>, copies?: Array<[to: string, from: string]> }>} */
+/** @type {Array<{ name: string, claim: string, tier?: 'e2e' | 'lane9' | 'gates' | 'interrupt' | 'preflight' | 'prs' | 'settings' | 'brief' | 'actions', edits: Array<[file: string, find: string, replace: string]>, copies?: Array<[to: string, from: string]> }>} */
 const MUTANTS = [
   {
     name: 'belt-is-code',
@@ -421,7 +423,7 @@ const MUTANTS = [
   {
     name: 'i18n-langFromLocale-exact',
     claim: 'any th-* locale picks Thai',
-    edits: [[I18N, "locale?.toLowerCase().startsWith('th')", "locale?.toLowerCase() === 'th'"]],
+    edits: [[LANG_TS, "locale?.toLowerCase().startsWith('th')", "locale?.toLowerCase() === 'th'"]],
   },
   {
     name: 'i18n-fallback-th',
@@ -437,18 +439,55 @@ const MUTANTS = [
     name: 'main-saved-lang-not-passed',
     claim: 'the page reads the saved language on load',
     tier: 'e2e',
-    edits: [[MAIN, 'localStorage.getItem(STORAGE_KEY),', 'null,']],
+    edits: [[MAIN, '(settings) => settings.lang,', '() => null,']],
   },
   {
     name: 'main-html-lang-not-updated',
     claim: 'switching language sets the lang of the page',
-    edits: [[I18N, '  root.lang = lang;\n', '']],
+    tier: 'e2e',
+    edits: [[MAIN, '  document.documentElement.lang = lang;\n', '']],
   },
   {
     name: 'main-switch-not-persisted',
-    claim: 'the switch writes the page lang and the saved choice',
-    tier: 'e2e',
-    edits: [[MAIN, '    persistLang(next, document.documentElement, localStorage);\n', '']],
+    claim: 'the switch saves the choice',
+    tier: 'settings',
+    edits: [[SET_VIEW, '                save({ lang: code });\n', '']],
+  },
+  {
+    name: 'settings-switch-needs-reload',
+    claim: 'the switch changes the page with no reload',
+    tier: 'settings',
+    edits: [[SET_VIEW, '                void i18n.changeLanguage(code);\n', '']],
+  },
+  {
+    name: 'settings-agent-lang-not-saved',
+    claim: 'the agent language is saved',
+    tier: 'settings',
+    edits: [[SET_VIEW, 'if (isLang(next)) save({ agentLang: next });', 'if (isLang(next)) save({});']],
+  },
+  {
+    name: 'settings-refused-save-silent',
+    claim: 'a refused save is reported',
+    tier: 'settings',
+    edits: [[SET_VIEW, "() => setFailure('notSaved'),", '() => {},']],
+  },
+  {
+    name: 'settings-later-section-linked',
+    claim: 'a section that is not built is not a link',
+    tier: 'settings',
+    edits: [[SET_VIEW, 'section.built ? (', "section.id !== 'lines' || section.built ? ("]],
+  },
+  {
+    name: 'settings-asked-lang-saved',
+    claim: '?lang= is a one-off and saves nothing',
+    tier: 'settings',
+    edits: [
+      [
+        MAIN,
+        'await initI18n(initial);',
+        "await initI18n(initial);\nawait fetch('/api/settings', { method: 'POST', body: JSON.stringify({ lang: initial }) });",
+      ],
+    ],
   },
   {
     name: 'toast-string-frozen',
@@ -1751,6 +1790,16 @@ const brief = async () => {
   if (result.stdout.includes('PASS merge brief lane')) return null;
   return (result.stdout.match(/FAIL merge brief lane[^\n]{0,160}/) ?? ['merge brief lane crashed'])[0];
 };
+const settings = async () => {
+  const built = await build();
+  if (built.status !== 0) return 'build failed';
+  const result = await run('node', ['src/e2e/settings.mjs'], 300_000, {
+    ...process.env,
+    OUT: join(process.env.TMPDIR ?? '/tmp', 'mutant-settings'),
+  });
+  if (result.stdout.includes('PASS settings lane')) return null;
+  return (result.stdout.match(/FAIL settings lane[^\n]{0,160}/) ?? ['settings lane crashed'])[0];
+};
 const actions = async () => {
   const built = await build();
   if (built.status !== 0) return 'build failed';
@@ -1856,6 +1905,7 @@ for (const mutant of MUTANTS) {
       if (how === null && mutant.tier === 'e2e') how = await lanes();
       if (how === null && mutant.tier === 'preflight') how = await preflight();
       if (how === null && mutant.tier === 'prs') how = await prs();
+      if (how === null && mutant.tier === 'settings') how = await settings();
       if (how === null && mutant.tier === 'brief') how = await brief();
       if (how === null && mutant.tier === 'actions') how = await actions();
     }
@@ -1874,7 +1924,7 @@ for (const mutant of MUTANTS) {
       } else writeFileSync(path, bytes);
     }
     if (
-      ['e2e', 'preflight', 'prs', 'brief', 'actions'].includes(mutant.tier ?? '') ||
+      ['e2e', 'preflight', 'prs', 'brief', 'settings', 'actions'].includes(mutant.tier ?? '') ||
       mutant.edits.some(([file]) => file.endsWith('.css'))
     )
       await build();

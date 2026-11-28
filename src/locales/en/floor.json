@@ -55,9 +55,7 @@
     "title": "Action items"
   },
   "settings": {
-    "title": "Settings",
-    "project": "Project",
-    "language": "Language"
+    "title": "Settings"
   },
   "debug": {
     "title": "Debug",

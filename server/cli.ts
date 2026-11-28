@@ -15,6 +15,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
+import { isLang, type Lang } from '@agent-works/core/lang';
 import {
   DEFAULT_PORT,
   hqIdFor,
@@ -24,6 +25,9 @@ import {
   type RuntimeFile,
   readRuntime,
   resolveHome,
+  type SettingsStore,
+  sessionSettings,
+  userSettings,
 } from './config.ts';
 import { fileLog } from './githost/host.ts';
 import { startHq } from './hq.ts';
@@ -63,7 +67,18 @@ interface Parsed {
   readonly flags: Readonly<Record<string, string | true>>;
 }
 
-const VALUE_FLAGS = new Set(['port', 'home', 'factory', 'remote', 'task', 'worker', 'source', 'mode', 'config']);
+const VALUE_FLAGS = new Set([
+  'port',
+  'home',
+  'factory',
+  'remote',
+  'task',
+  'worker',
+  'source',
+  'mode',
+  'config',
+  'lang',
+]);
 
 export const parseArgs = (argv: readonly string[]): Parsed => {
   const positional: string[] = [];
@@ -81,10 +96,11 @@ export const parseArgs = (argv: readonly string[]): Parsed => {
   return { command, positional: rest, flags };
 };
 
-const HELP = `agent-works [open|ls|stop|doctor|add-repo|cage|serve] [--demo]
+const HELP = `agent-works [open|ls|stop|doctor|add-repo|cage|serve] [--demo] [--lang th|en]
 
   open [--no-open] [--port N]   start or reuse HQ and register this folder as a factory (default)
   --demo [--no-open] [--port N] replay the recorded run on the floor, no agents, no state kept
+  --lang th|en                  with open or serve, save the screen language; with --demo, use it for that run only
   ls                            list factories and the repos each one holds
   stop                          stop HQ and remove every cage and network it made
   doctor [--json]               check this machine, one PASS, WARN, FAIL or SKIP per line
@@ -299,6 +315,13 @@ const serveMode = (
   }
 };
 
+const langFlag = (flag: string | true | undefined, command: string): Lang | undefined => {
+  if (flag === undefined) return undefined;
+  if (!isLang(flag)) throw new CliError('--lang takes th or en', 2);
+  if (command !== 'open' && command !== 'serve') throw new CliError('--lang works with open, serve and --demo', 2);
+  return flag;
+};
+
 const DEMO_SIGNALS: readonly NodeJS.Signals[] =
   process.platform === 'win32' ? ['SIGTERM', 'SIGINT', 'SIGHUP'] : ['SIGTERM', 'SIGINT', 'SIGHUP', 'SIGQUIT'];
 
@@ -315,7 +338,13 @@ const loadDemoSource = (env: NodeJS.ProcessEnv) => {
   }
 };
 
-const runDemo = async (port: number, env: NodeJS.ProcessEnv, noOpen: boolean, io: Io): Promise<number> => {
+const runDemo = async (
+  port: number,
+  env: NodeJS.ProcessEnv,
+  settings: SettingsStore,
+  noOpen: boolean,
+  io: Io,
+): Promise<number> => {
   const assets = builtAssets();
   if (assets === undefined) io.err('The floor is not built. Run: pnpm --filter @agent-works/floor build');
   const interval = Number(env.AGENT_WORKS_DEMO_INTERVAL_MS ?? DEMO_INTERVAL_MS);
@@ -329,6 +358,7 @@ const runDemo = async (port: number, env: NodeJS.ProcessEnv, noOpen: boolean, io
       port,
       mode: demoMode(source, interval),
       readOnly: DEMO_READ_ONLY,
+      settings,
       preflight: hqPreflight(env, home),
       ...(assets === undefined ? {} : { assets }),
     }).catch((error: unknown) => {
@@ -371,7 +401,13 @@ export const main = async (argv: readonly string[], env: NodeJS.ProcessEnv, io: 
     io.out(HELP);
     return 0;
   }
-  if (flags.demo === true && command === 'open') return runDemo(port, env, flags['no-open'] === true, io);
+  const lang = langFlag(flags.lang, command);
+  const chosen = lang === undefined ? {} : { lang };
+  if (flags.demo === true && command === 'open') {
+    const settings = sessionSettings(userSettings(home, env), chosen);
+    return runDemo(port, env, settings, flags['no-open'] === true, io);
+  }
+  if (lang !== undefined) userSettings(home, env).save(chosen);
   if (command === 'serve') {
     let made: (driver: SandboxDriver | null) => void = () => {};
     const driver = new Promise<SandboxDriver | null>((resolve) => {

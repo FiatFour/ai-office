@@ -28,6 +28,7 @@ import { firewallCount } from './snapshot/firewall.ts';
 import { type Denial, outboxSummary, type Snapshot } from './snapshot.ts';
 import type { OutboxEntry } from './store/store.ts';
 import { Store, StoreLockedError } from './store/store.ts';
+import { terminals } from './terminal/terminal.ts';
 
 export { StoreLockedError };
 
@@ -375,8 +376,18 @@ export const startHq = async (options: HqOptions): Promise<RunningHq> => {
   });
 
   const wss = new WebSocketServer({ noServer: true });
+  const terminal = terminals({ driver: getDriver });
   server.on('upgrade', (req, socket, head) => {
-    if (!sameOrigin(req) || new URL(req.url ?? '/', 'http://x').pathname !== '/api/ws') {
+    const path = new URL(req.url ?? '/', 'http://x').pathname;
+    // A terminal types into a cage, so it also needs an Origin, which a browser always sends, and a writable HQ.
+    if (
+      path === '/api/terminal' &&
+      sameOrigin(req) &&
+      req.headers.origin !== undefined &&
+      options.readOnly === undefined
+    )
+      return terminal.upgrade(req, socket, head);
+    if (!sameOrigin(req) || path !== '/api/ws') {
       socket.destroy();
       return;
     }
@@ -429,6 +440,7 @@ export const startHq = async (options: HqOptions): Promise<RunningHq> => {
       if (denialPush !== null) clearTimeout(denialPush);
       for (const socket of sockets) socket.terminate();
       wss.close();
+      terminal.close();
       await new Promise<void>((resolve) => {
         server.close(() => resolve());
         server.closeAllConnections();

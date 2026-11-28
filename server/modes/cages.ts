@@ -190,6 +190,8 @@ export const cagesMode = (options: CagesOptions): ModeFactory => {
     const usage = new Map<TaskId, (Usage | null)[]>();
     const denials = new BlockedSites();
     const allowed = new Set<string>();
+    /** Sites a person set aside. The next denial of one brings its item back, and `denials` keeps what it learned. */
+    const dismissed = new Set<string>();
     const lastPoll = new Map<string, string>();
     let timer: NodeJS.Timeout | null = null;
 
@@ -623,7 +625,7 @@ export const cagesMode = (options: CagesOptions): ModeFactory => {
         }
       }
       for (const denial of denials.list(Date.now()))
-        if (!allowed.has(denial.site)) items.push({ kind: 'website', ...denial });
+        if (!allowed.has(denial.site) && !dismissed.has(denial.site)) items.push({ kind: 'website', ...denial });
       for (const entry of hq.outbox())
         if (entry.command.kind === 'alert_human')
           items.push({ kind: 'alert', reason: entry.command.reason, subject: entry.command.subject });
@@ -681,6 +683,15 @@ export const cagesMode = (options: CagesOptions): ModeFactory => {
           hq.changed();
           return { allowed: site };
         });
+      if (method === 'POST' && path === '/api/actions/dismiss')
+        return body().then((raw) => {
+          const { site } = objectOf(raw);
+          if (typeof site !== 'string' || denials.get(site, Date.now()) === undefined)
+            throw new InvalidEvent(`no blocked website ${JSON.stringify(site)} is waiting`);
+          dismissed.add(site);
+          hq.changed();
+          return { dismissed: site };
+        });
       return undefined;
     };
 
@@ -703,6 +714,7 @@ export const cagesMode = (options: CagesOptions): ModeFactory => {
         const host = denial.host.slice(0, 253);
         const key = valid ?? { site: JSON.stringify(`${host}:${denial.port}`), host, port: denial.port };
         const allow = valid !== null && denial.reason === NOT_ALLOWLISTED;
+        dismissed.delete(key.site);
         denials.note({ ...key, agent: denial.agent, allow }, Date.now());
       },
       wake: pokeAll,

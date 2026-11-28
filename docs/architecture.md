@@ -15,6 +15,8 @@ One HQ process owns everything that decides. It is `startHq` in `server/hq.ts`, 
 - HQ reaches the git host through `gh api` and `glab api`, so it never reads a token (ADR 0004). A guard refuses every write that is not on its list. No merge is on the list.
 - A run mode plugs into HQ through `ModeFactory` in `server/modes/cages.ts`. The modes are `cages` and `demo` (`server/modes/demo.ts`). A mode supplies the command executors, the Action items and the `mode` part of the snapshot. `--demo` starts HQ read-only: every non-GET request gets 403 (ADR 0005).
 - The floor is a browser page built from `src/floor/`. It holds no state of its own. It draws the last snapshot it received.
+- A task id is `<factory>/<task>` and its branch is `aw/<factory>/<task>`. HQ labels the PR it opens `agent-works:<factory>`. It adopts a PR it finds on the branch unless the PR's factory labels name only other factories (`server/githost/watch.ts`). A PR with no factory label is adopted.
+- `/f/<factory>/` serves the same page as `/`. There the floor, the Action items, the PR list and the merge brief show that factory only (`src/floor/factory.ts`). The crew, paused workers and blocked websites show in every factory. This is a view. The API answers every factory to every caller.
 
 ```
 browser floor  <--- WebSocket /api/ws (GET /api/demo in demo mode) --- HQ (node) --- SQLite state/hq.db

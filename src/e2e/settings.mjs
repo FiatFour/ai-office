@@ -263,13 +263,16 @@ export const runSettingsLane = async (browser) => {
     await compare.context().close();
     await page.context().close();
     person.cli(one, 'stop');
+  } catch (error) {
+    // What was already found wrong says more than the timeout it led to, so both are reported.
+    problems.push(String(/** @type {Error} */ (error).message).split('\n')[0] ?? 'crashed');
   } finally {
     person.cleanup();
     process.off('exit', person.cleanup);
   }
   return {
     ok: problems.length === 0,
-    compares,
+    compares: compares.length === 0 ? [{ ok: false, note: 'not run' }] : compares,
     note:
       problems.length === 0
         ? `first run Thai from the OS locale with nothing saved; --lang en saved; TH by keyboard changed the HUD with no reload while SHIPPED and CHANGES stayed English; the choice reached config.json, a reload, a second factory and another browser; ?lang saved nothing; refused and failed requests are reported; gates pass on the drawer and the page. Screenshots in ${OUT}`

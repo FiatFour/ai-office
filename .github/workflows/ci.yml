@@ -370,6 +370,10 @@ jobs:
         run: |
           node src/e2e/merge-brief.mjs
           if ($LASTEXITCODE -ne 0) { throw "the merge brief lane failed" }
+      - name: Two factories on one repository (each address under /f shows its own PRs only)
+        run: |
+          node src/e2e/factories.mjs
+          if ($LASTEXITCODE -ne 0) { throw "the factories lane failed" }
       - name: Settings (agent-works open, TH and EN per person across two factories) and its artboard compares
         run: |
           node src/e2e/settings.mjs

@@ -7,7 +7,16 @@ import type { CommandKind } from '@agent-works/core';
 import { WebSocket, WebSocketServer } from 'ws';
 import { type Asset, readAsset } from './assets.ts';
 import { BlockedLog, InvalidAttempt, parseAttempt, renderBlocked } from './blocked.ts';
-import { clearRuntime, hqIdFor, VERSION, writeRuntime } from './config.ts';
+import {
+  clearRuntime,
+  hqIdFor,
+  InvalidSettings,
+  parseSettingsPatch,
+  type SettingsStore,
+  userSettings,
+  VERSION,
+  writeRuntime,
+} from './config.ts';
 import { InvalidEvent, parseEvent } from './events.ts';
 import { Ledger } from './ledger.ts';
 import type { HqPort, ModeFactory } from './modes/cages.ts';
@@ -34,6 +43,7 @@ export interface HqOptions {
   readonly assets?: string;
   readonly readOnly?: string;
   readonly preflight?: Preflight;
+  readonly settings?: SettingsStore;
 }
 
 export interface RunningHq {
@@ -102,6 +112,7 @@ export const startHq = async (options: HqOptions): Promise<RunningHq> => {
   const ledger = new Ledger(store);
   const registry = new Registry(home);
   const hqId = hqIdFor(home);
+  const settings = options.settings ?? userSettings(home);
   const denials = new Map<string, Denial>();
   const blocked = new BlockedLog();
   let lastDenialPush = 0;
@@ -249,6 +260,10 @@ export const startHq = async (options: HqOptions): Promise<RunningHq> => {
       const read = mode?.route(method, url.pathname, () => readBody(req));
       if (read !== undefined) return send(200, await read);
     }
+    if (method === 'GET' && url.pathname === '/api/settings') return send(200, settings.read());
+    // Ahead of the read-only guard on purpose: a language is the viewer's own, and the demo's store writes no file.
+    if (method === 'POST' && url.pathname === '/api/settings')
+      return send(200, settings.save(parseSettingsPatch(await readBody(req))));
     if (options.readOnly !== undefined && method !== 'GET') throw new HttpError(403, options.readOnly);
     if (method !== 'POST' && method !== 'DELETE') throw new HttpError(404, 'not found');
 
@@ -342,7 +357,10 @@ export const startHq = async (options: HqOptions): Promise<RunningHq> => {
       const status =
         error instanceof HttpError
           ? error.status
-          : error instanceof InvalidEvent || error instanceof InvalidAttempt || error instanceof RegistryError
+          : error instanceof InvalidEvent ||
+              error instanceof InvalidAttempt ||
+              error instanceof InvalidSettings ||
+              error instanceof RegistryError
             ? 400
             : 500;
       if (!res.headersSent) res.writeHead(status, { 'content-type': 'application/json' });

@@ -68,9 +68,7 @@
     "brief": "Open merge brief"
   },
   "settings": {
-    "title": "Settings",
-    "project": "Project",
-    "language": "Language"
+    "title": "Settings"
   },
   "debug": {
     "title": "Debug",

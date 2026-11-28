@@ -67,9 +67,7 @@
     "brief": "เปิดสรุปก่อน merge"
   },
   "settings": {
-    "title": "ตั้งค่า",
-    "project": "โปรเจกต์",
-    "language": "ภาษา"
+    "title": "ตั้งค่า"
   },
   "debug": {
     "title": "Debug",

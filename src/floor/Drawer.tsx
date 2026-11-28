@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { briefHref } from '../screens/prs/model.ts';
-import type { Lang } from './i18n.ts';
+import { SettingsBody } from '../screens/settings/view.tsx';
 import type { FloorView } from './model.ts';
 import type { Hq } from './useHq.ts';
 
@@ -9,17 +9,11 @@ export const Drawer = ({
   kind,
   view,
   hq,
-  lang,
-  langs,
-  onLang,
   onClose,
 }: {
   kind: 'actions' | 'debug' | 'settings';
   view: FloorView;
   hq: Hq;
-  lang: Lang;
-  langs: readonly Lang[];
-  onLang: (lang: Lang) => void;
   onClose: () => void;
 }) => {
   const { t } = useTranslation();
@@ -36,7 +30,7 @@ export const Drawer = ({
   return (
     <div className="dim">
       <section
-        className="drawer panel"
+        className={`drawer panel${kind === 'settings' ? ' wide' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-label={title}
@@ -49,31 +43,7 @@ export const Drawer = ({
           </button>
         </div>
         {kind === 'settings' ? (
-          <section aria-labelledby="settings-project">
-            <h3 id="settings-project" className="pixel small-title">
-              {t('floor.settings.project')}
-            </h3>
-            <dl className="debug">
-              <dt>{t('floor.settings.language')}</dt>
-              <dd>
-                <fieldset className="seg">
-                  <legend className="sr-only">{t('floor.settings.language')}</legend>
-                  {langs.map((code) => (
-                    <button
-                      key={code}
-                      type="button"
-                      className={`btn small${code === lang ? ' on' : ''}`}
-                      aria-pressed={code === lang}
-                      data-testid={`lang-${code}`}
-                      onClick={() => onLang(code)}
-                    >
-                      {code.toUpperCase()}
-                    </button>
-                  ))}
-                </fieldset>
-              </dd>
-            </dl>
-          </section>
+          <SettingsBody />
         ) : kind === 'actions' ? (
           view.actions.length === 0 ? (
             <p>{t('floor.actions.empty')}</p>

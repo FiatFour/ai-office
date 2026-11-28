@@ -1,0 +1,36 @@
+{
+  "title": "Settings",
+  "section": "Project",
+  "applies": "Changes apply right away.",
+  "close": "Close settings",
+  "nav": "Settings sections",
+  "sections": {
+    "project": "Project",
+    "projectHint": "Language",
+    "sandbox": "Sandbox",
+    "workflow": "Workflow",
+    "lines": "Lines",
+    "later": "Not built yet"
+  },
+  "intro": "Your language settings on this computer.",
+  "language": "Language",
+  "screen": {
+    "name": "Screen language",
+    "hint": "Menus, buttons and messages. Saved for you on this computer, for every factory."
+  },
+  "agent": {
+    "name": "Agent language",
+    "hint": "The language for work orders, PR / MR titles and bodies, and review comments. Keep English if your team reads the PRs.",
+    "pending": "Saved for you. Agents do not read this setting yet.",
+    "en": "English (default)",
+    "th": "Thai"
+  },
+  "preview": {
+    "title": "Preview · technical words stay in English",
+    "merge": "Waiting for you to merge PR #14",
+    "website": "Nova wants to reach api.stripe.com from its sandbox",
+    "preflight": "Preflight: 3 items to fix before you start"
+  },
+  "notSaved": "Not saved. HQ did not take the change.",
+  "notLoaded": "Could not read your settings from HQ."
+}

@@ -12,6 +12,7 @@ const STORE = 'server/test/store.test.ts';
 const HQ = 'server/test/hq.test.ts';
 const CLI = 'server/test/cli.test.ts';
 const CONFIG = 'server/test/config.test.ts';
+const SETTINGS = 'server/test/settings.test.ts';
 const LOCKRACE = 'server/test/lockrace.test.ts';
 
 /** @type {Array<{ name: string, claim: string, edits: Array<[file: string, find: string, replace: string]>, tests: string[], survives?: boolean, env?: Record<string, string | undefined> }>} */
@@ -385,6 +386,176 @@ const MUTANTS = [
     edits: [['server/config.ts', 'if (rootIds.size === 0) return false;', 'return false;']],
     tests: [CONFIG],
     env: { TMPDIR: process.env.AW_CASE_TMPDIR },
+  },
+  {
+    name: 'settings-per-factory-path',
+    claim: 'the choice does not depend on the folder the command came from',
+    edits: [
+      [
+        'server/config.ts',
+        "const path = join(home, 'config.json');",
+        "const path = join(process.cwd(), 'config.json');",
+      ],
+    ],
+    tests: [SETTINGS],
+  },
+  {
+    name: 'settings-flag-saved-in-factory',
+    claim: '--lang is saved for the person, not in the factory',
+    edits: [['server/cli.ts', 'userSettings(home, env).save(chosen);', 'userSettings(cwd, env).save(chosen);']],
+    tests: [SETTINGS],
+  },
+  {
+    name: 'settings-saved-ignored',
+    claim: 'the saved language wins over the OS locale',
+    edits: [
+      [
+        'server/config.ts',
+        'lang: isLang(saved.lang) ? saved.lang : langFromLocale(osLocale(env)),',
+        'lang: langFromLocale(osLocale(env)),',
+      ],
+    ],
+    tests: [SETTINGS],
+  },
+  {
+    name: 'settings-first-run-english',
+    claim: 'the first run follows the OS locale',
+    edits: [['server/config.ts', ': langFromLocale(osLocale(env)),', ": 'en',"]],
+    tests: [SETTINGS],
+  },
+  {
+    name: 'settings-agent-lang-forgotten',
+    claim: 'the saved agent language is read back',
+    edits: [['server/config.ts', "agentLang: isLang(saved.agentLang) ? saved.agentLang : 'en',", "agentLang: 'en',"]],
+    tests: [SETTINGS],
+  },
+  {
+    name: 'settings-lang-over-lc-all',
+    claim: 'LC_ALL outranks LANG',
+    edits: [['server/config.ts', '[env.LC_ALL, env.LC_MESSAGES, env.LANG]', '[env.LANG, env.LC_MESSAGES, env.LC_ALL]']],
+    tests: [SETTINGS],
+  },
+  {
+    name: 'settings-c-is-a-locale',
+    claim: 'C and POSIX name no locale',
+    edits: [
+      [
+        'server/config.ts',
+        'return posix === undefined || /^(C|POSIX)(\\.|$)/.test(posix) ? runtime() : posix;',
+        'return posix ?? runtime();',
+      ],
+    ],
+    tests: [SETTINGS],
+  },
+  {
+    name: 'settings-other-keys-dropped',
+    claim: 'a save keeps the keys it does not set',
+    edits: [['server/config.ts', '{ ...readJson(path), ...patch }', 'patch']],
+    tests: [SETTINGS],
+  },
+  {
+    name: 'settings-broken-file-throws',
+    claim: 'a broken config.json reads as nothing chosen',
+    edits: [
+      [
+        'server/config.ts',
+        "if (error instanceof SyntaxError || (error as NodeJS.ErrnoException).code === 'ENOENT') return {};",
+        "if ((error as NodeJS.ErrnoException).code === 'ENOENT') return {};",
+      ],
+    ],
+    tests: [SETTINGS],
+  },
+  {
+    name: 'settings-any-value',
+    claim: 'only en and th are accepted',
+    edits: [['server/config.ts', 'if (!isLang(value)) throw new InvalidSettings(`${key} must be en or th`);', '']],
+    tests: [SETTINGS],
+  },
+  {
+    name: 'settings-any-key',
+    claim: 'only the two settings are accepted',
+    edits: [
+      [
+        'server/config.ts',
+        "if (key !== 'lang' && key !== 'agentLang') throw new InvalidSettings(`${key} is not a setting`);",
+        '',
+      ],
+    ],
+    tests: [SETTINGS],
+  },
+  {
+    name: 'settings-session-writes',
+    claim: 'a session change writes no file',
+    edits: [
+      [
+        'server/config.ts',
+        '      over = { ...over, ...patch };\n',
+        '      base.save(patch);\n      over = { ...over, ...patch };\n',
+      ],
+    ],
+    tests: [SETTINGS],
+  },
+  {
+    name: 'hq-settings-behind-read-only',
+    claim: 'a read-only HQ still takes a session language',
+    edits: [
+      [
+        'server/hq.ts',
+        "if (method === 'POST' && url.pathname === '/api/settings')",
+        "if (options.readOnly === undefined && method === 'POST' && url.pathname === '/api/settings')",
+      ],
+    ],
+    tests: [SETTINGS],
+  },
+  {
+    name: 'hq-bad-settings-500',
+    claim: 'a bad settings body is a 400',
+    edits: [['server/hq.ts', '              error instanceof InvalidSettings ||\n', '']],
+    tests: [SETTINGS],
+  },
+  {
+    name: 'cli-demo-saves-settings',
+    claim: 'the demo writes no settings file',
+    edits: [
+      [
+        'server/cli.ts',
+        'const settings = sessionSettings(userSettings(home, env), chosen);',
+        'const settings = userSettings(home, env);\n    settings.save(chosen);',
+      ],
+    ],
+    tests: [SETTINGS],
+  },
+  {
+    name: 'cli-demo-forgets-the-person',
+    claim: 'the demo shows the language of the person',
+    edits: [
+      ['server/cli.ts', '      readOnly: DEMO_READ_ONLY,\n      settings,\n', '      readOnly: DEMO_READ_ONLY,\n'],
+    ],
+    tests: [SETTINGS],
+  },
+  {
+    name: 'cli-lang-any-value',
+    claim: '--lang takes only th or en',
+    edits: [
+      [
+        'server/cli.ts',
+        "if (!isLang(flag)) throw new CliError('--lang takes th or en', 2);",
+        'if (!isLang(flag)) return undefined;',
+      ],
+    ],
+    tests: [SETTINGS],
+  },
+  {
+    name: 'cli-lang-any-command',
+    claim: '--lang is refused by a command that does not open HQ',
+    edits: [
+      [
+        'server/cli.ts',
+        "if (command !== 'open' && command !== 'serve') throw new CliError('--lang works with open, serve and --demo', 2);",
+        '',
+      ],
+    ],
+    tests: [SETTINGS],
   },
   {
     name: 'cli-addrepo-path-unchecked',

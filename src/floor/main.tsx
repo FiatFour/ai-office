@@ -6,33 +6,27 @@ import '@fontsource/sarabun/thai-400.css';
 import '@fontsource/sarabun/thai-700.css';
 import '@fontsource/vt323/latin-400.css';
 import './floor.css';
-import { StrictMode, useState } from 'react';
+import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { fetchSettings } from '../screens/settings/model.ts';
 import { App } from './App.tsx';
-import { i18n, initI18n, type Lang, persistLang, pickLang, STORAGE_KEY } from './i18n.ts';
+import { i18n, initI18n, pickLang } from './i18n.ts';
 
-const initial = pickLang(
-  new URLSearchParams(location.search).get('lang'),
-  localStorage.getItem(STORAGE_KEY),
-  navigator.language,
+const saved = await fetchSettings().then(
+  (settings) => settings.lang,
+  () => null,
 );
+const initial = pickLang(new URLSearchParams(location.search).get('lang'), saved, navigator.language);
 await initI18n(initial);
 document.documentElement.lang = initial;
-
-const Root = () => {
-  const [lang, setLang] = useState<Lang>(initial);
-  const change = (next: Lang): void => {
-    void i18n.changeLanguage(next);
-    persistLang(next, document.documentElement, localStorage);
-    setLang(next);
-  };
-  return <App lang={lang} onLang={change} />;
-};
+i18n.on('languageChanged', (lang) => {
+  document.documentElement.lang = lang;
+});
 
 const root = document.getElementById('root');
 if (root === null) throw new Error('missing #root');
 createRoot(root).render(
   <StrictMode>
-    <Root />
+    <App />
   </StrictMode>,
 );

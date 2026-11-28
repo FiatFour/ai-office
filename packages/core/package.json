@@ -4,7 +4,8 @@
   "type": "module",
   "license": "MIT",
   "exports": {
-    ".": "./src/lifecycle.ts"
+    ".": "./src/lifecycle.ts",
+    "./lang": "./src/lang.ts"
   },
   "devDependencies": {
     "fast-check": "4.10.2"

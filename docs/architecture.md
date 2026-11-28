@@ -354,6 +354,7 @@ The author gets each failing check by name with an excerpt of its log (`GitHost.
 | --- | --- |
 | `startCage({ task, worker, source })` | Refuses a source inside a cage or a worker home. Needs the cage image and names the build command if it is missing. Exports the repo without running its filters on the host, scans it in a throwaway container and refuses on any issue. Raises the firewall, then starts a hardened container on the internal network only. Returns a `CageView`. A failure removes the cage files and leaves `homes/<homeName>`, the worker's home, in place. |
 | `exec(id, argv, options)` | Runs `argv` in the cage at `/work`. Throws `CageError` if no such cage runs. |
+| `attachTerminal(id, onGone)` | Returns the one command a person's terminal may run, an `exec` into that cage's container, or null for an unknown id. Calls `onGone` when the cage is released, before the container is removed. See `docs/decisions/0006-cage-terminal.md`. |
 | `allow(rule)` | Adds one host rule to the allowlist file. Refuses anything that is not a single host rule. |
 | `releaseCage(id)` | Removes the container. Returns false for an unknown id, so it is idempotent. |
 | `removeAll()` | Stops the firewall and removes every container and network that carries this HQ's labels. Returns `{ containers, networks }`. `containers` is the count found before the sweep. `networks` is the count still listed after `lowerFirewall`, so it is 0 on success. |

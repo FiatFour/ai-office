@@ -1696,6 +1696,12 @@ const MUTANTS = [
       ],
     ],
   },
+  {
+    name: 'terminal-size-lost',
+    claim: 'the cage shell starts at the size of the page',
+    tests: TERMINAL,
+    edits: [['server/terminal/pty.ts', '      ...size,\n', '']],
+  },
 ];
 
 const only = process.argv.slice(2);

@@ -6,7 +6,7 @@ import { WebSocket } from 'ws';
 import { startHq } from '../hq.ts';
 import { type CageTerminal, SandboxDriver } from '../sandbox/container.ts';
 import { CLOSE, initialSize, parseFrame, type Size } from '../terminal/protocol.ts';
-import type { Pty, PtyCommand, SpawnPty } from '../terminal/pty.ts';
+import { loadPty, type Pty, type PtyCommand, type SpawnPty } from '../terminal/pty.ts';
 import { HIGH_WATER, LEAVE_MS, type TerminalOptions, terminals } from '../terminal/terminal.ts';
 import { folder, hasSqlite, tempDir } from './helpers.ts';
 import { pooledEngine } from './sandbox/pooled-engine.ts';
@@ -314,6 +314,25 @@ describe('a terminal session', () => {
     expect((await (await connect()).closed).code).toBe(CLOSE.busy);
     expect(ptys).toHaveLength(16);
   });
+});
+
+/** The native module on this OS and Node version, with no HQ, so it also runs where HQ cannot. */
+describe('node-pty', () => {
+  it('loads, gives the child a terminal of the asked size, and reports its end', async () => {
+    const spawn = await loadPty();
+    const script = "process.stdout.write('tty '+process.stdout.isTTY+' '+process.stdout.columns);process.exit(3)";
+    const pty = spawn({ file: process.execPath, args: ['-e', script], env: process.env }, { cols: 93, rows: 20 });
+    let out = '';
+    pty.onData((data) => {
+      out += data;
+    });
+    const code = await new Promise<number>((resolve) => pty.onExit(resolve));
+    expect(code).toBe(3);
+    await vi.waitFor(() => expect(out).toContain('tty true 93'), { timeout: 20_000 });
+    pty.write('late');
+    pty.resize({ cols: 10, rows: 10 });
+    pty.kill();
+  }, 60_000);
 });
 
 /** A "cage shell" that is a Node child, so real HQ, WebSocket and node-pty run on every OS without a container. */

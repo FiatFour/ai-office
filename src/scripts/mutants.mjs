@@ -25,8 +25,10 @@ const PF_SCREEN = 'src/screens/preflight/screen.tsx';
 const DRAWER = 'src/floor/Drawer.tsx';
 const LANG_TS = 'packages/core/src/lang.ts';
 const SET_VIEW = 'src/screens/settings/view.tsx';
+const AI_MODEL = 'src/screens/action-items/model.ts';
+const AI_VIEW = 'src/screens/action-items/view.tsx';
 
-/** @type {Array<{ name: string, claim: string, tier?: 'e2e' | 'lane9' | 'gates' | 'interrupt' | 'preflight' | 'prs' | 'settings', edits: Array<[file: string, find: string, replace: string]>, copies?: Array<[to: string, from: string]> }>} */
+/** @type {Array<{ name: string, claim: string, tier?: 'e2e' | 'lane9' | 'gates' | 'interrupt' | 'preflight' | 'prs' | 'settings' | 'brief' | 'actions', edits: Array<[file: string, find: string, replace: string]>, copies?: Array<[to: string, from: string]> }>} */
 const MUTANTS = [
   {
     name: 'belt-is-code',
@@ -240,12 +242,12 @@ const MUTANTS = [
   {
     name: 'locale-key-missing-th',
     claim: 'a key missing from th.json is caught',
-    edits: [['src/locales/th/floor.json', '"empty": "ไม่มีอะไรรอคุณ",\n', '']],
+    edits: [['src/locales/th/floor.json', '"noCrew": "ยังไม่มี worker",\n', '']],
   },
   {
     name: 'locale-key-missing-en',
     claim: 'a key missing from en.json is caught',
-    edits: [['src/locales/en/floor.json', '"empty": "Nothing is waiting on you.",\n', '']],
+    edits: [['src/locales/en/floor.json', '"noCrew": "No workers yet",\n', '']],
   },
   {
     name: 'locale-placeholder-lost',
@@ -793,6 +795,17 @@ const MUTANTS = [
         '',
       ],
     ],
+  },
+  {
+    name: 'view-drops-firewall-count',
+    claim: 'the floor view carries the firewall count of the snapshot',
+    edits: [[MODEL, 'firewall: snapshot.firewall ?? null,', 'firewall: null,']],
+  },
+  {
+    name: 'lane9-firewall-counter-removed',
+    claim: 'the FIREWALL zone draws its counter',
+    tier: 'e2e',
+    edits: [[SCENE, '{view.firewall === null ? null : (', '{view.firewall !== undefined ? null : (']],
   },
   {
     name: 'lane9-delete-covers-key',
@@ -1627,13 +1640,7 @@ const MUTANTS = [
     name: 'brief-no-action-link',
     claim: 'the ready action item opens the brief',
     tier: 'brief',
-    edits: [
-      [
-        'src/floor/Drawer.tsx',
-        "action.kind === 'ready_to_merge' && action.task !== null",
-        'false && action.task !== null',
-      ],
-    ],
+    edits: [[AI_VIEW, "{ticket.kind === 'ready_to_merge' ? (", '{false ? (']],
   },
   {
     name: 'brief-button-outside-board',
@@ -1646,6 +1653,65 @@ const MUTANTS = [
         '  return (\n    <>\n      <Board page={page} ticked={ticked} onTick={onTick} search={location.search} />\n      <button type="button">Merge</button>\n    </>\n  );',
       ],
     ],
+  },
+  {
+    name: 'actions-allow-posts-resume',
+    claim: 'Allow sends the request that allows, never the one that resumes',
+    edits: [[AI_MODEL, "path: '/api/actions/allow', body", "path: '/api/workers/resume', body"]],
+  },
+  {
+    name: 'actions-click-also-resumes',
+    claim: 'one Allow click sends one request and resumes nobody',
+    tier: 'actions',
+    edits: [
+      [
+        AI_VIEW,
+        '    const error = await send(command);\n',
+        "    const error = await send(command);\n    if (command.op === 'allow')\n      await send({ op: 'resume', path: '/api/workers/resume', body: { worker: ticket.worker ?? '' } });\n",
+      ],
+    ],
+  },
+  {
+    name: 'actions-fronting-gets-allow',
+    claim: 'a site no Allow can fix draws no Allow',
+    edits: [[AI_MODEL, '  if (!ticket.allow) return [dismiss];\n', '']],
+  },
+  {
+    name: 'actions-allow-by-default',
+    claim: 'an item that does not say allow gets no Allow',
+    edits: [[AI_MODEL, 'allow: allow === true,', 'allow: allow !== false,']],
+  },
+  {
+    name: 'actions-paused-not-listed',
+    claim: 'a paused worker is an item the floor counts and the list shows',
+    edits: [['src/floor/model.ts', 'return [...held, ...out.values()];', 'return [...out.values()];']],
+  },
+  {
+    name: 'actions-links-any-url',
+    claim: 'a ticket links only to a web address',
+    edits: [[AI_MODEL, 'url !== null && /^https?:\\/\\//i.test(url) ? url : null', 'url']],
+  },
+  {
+    name: 'actions-filter-ignored',
+    claim: 'a filter shows its own kind only',
+    edits: [
+      [
+        AI_MODEL,
+        "filter === 'all' ? tickets : tickets.filter((ticket) => CATEGORY[ticket.kind] === filter)",
+        'tickets',
+      ],
+    ],
+  },
+  {
+    name: 'actions-refusal-hidden',
+    claim: 'a refusal from HQ is shown on the ticket',
+    edits: [[AI_MODEL, 'return answer?.error ?? `HTTP ${res.status}`;', 'return null;']],
+  },
+  {
+    name: 'actions-brief-not-read',
+    claim: 'the ready ticket carries the short brief',
+    tier: 'actions',
+    edits: [[AI_VIEW, '    void read();\n  }, [read, push]);', '  }, [read, push]);']],
   },
 ];
 
@@ -1733,6 +1799,17 @@ const settings = async () => {
   });
   if (result.stdout.includes('PASS settings lane')) return null;
   return (result.stdout.match(/FAIL settings lane[^\n]{0,160}/) ?? ['settings lane crashed'])[0];
+};
+const actions = async () => {
+  const built = await build();
+  if (built.status !== 0) return 'build failed';
+  const result = await run('node', ['src/e2e/action-items.mjs'], 300_000, {
+    ...process.env,
+    OUT: join(process.env.TMPDIR ?? '/tmp', 'mutant-actions'),
+  });
+  // The artboard compare has its own line, so only the lane's verdict counts.
+  if (result.stdout.includes('PASS action items lane')) return null;
+  return (result.stdout.match(/FAIL action items lane[^\n]{0,160}/) ?? ['action items lane crashed'])[0];
 };
 const gates = async () => {
   const result = await run('node', ['src/e2e/gates.mjs'], 300_000, {
@@ -1830,6 +1907,7 @@ for (const mutant of MUTANTS) {
       if (how === null && mutant.tier === 'prs') how = await prs();
       if (how === null && mutant.tier === 'settings') how = await settings();
       if (how === null && mutant.tier === 'brief') how = await brief();
+      if (how === null && mutant.tier === 'actions') how = await actions();
     }
     if (how === null) bad += 1;
     log(
@@ -1846,7 +1924,7 @@ for (const mutant of MUTANTS) {
       } else writeFileSync(path, bytes);
     }
     if (
-      ['e2e', 'preflight', 'prs', 'brief', 'settings'].includes(mutant.tier ?? '') ||
+      ['e2e', 'preflight', 'prs', 'brief', 'settings', 'actions'].includes(mutant.tier ?? '') ||
       mutant.edits.some(([file]) => file.endsWith('.css'))
     )
       await build();

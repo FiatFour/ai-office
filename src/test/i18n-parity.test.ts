@@ -5,7 +5,9 @@ import { langFromLocale } from '@agent-works/core/lang';
 import { describe, expect, it } from 'vitest';
 import { buildResources, i18n, initI18n, pickLang, type Tree } from '../floor/i18n.ts';
 import { ACTION_KINDS, MOODS, PANEL } from '../floor/model.ts';
+import actionItems from '../locales/en/action-items.json' with { type: 'json' };
 import en from '../locales/en/floor.json' with { type: 'json' };
+import actionItemsTh from '../locales/th/action-items.json' with { type: 'json' };
 import th from '../locales/th/floor.json' with { type: 'json' };
 
 const SRC = join(import.meta.dirname, '..');
@@ -284,9 +286,9 @@ describe('locale files', () => {
     const wanted = [
       ...MOODS.flatMap((mood) => [`floor.mood.${mood}`, `floor.worker.says.${mood}`]),
       ...PANEL.map((station) => `floor.station.${station}`),
-      ...ACTION_KINDS.map((kind) => `floor.actions.kind.${kind}`),
     ];
     expect(wanted.filter((key) => !keys.includes(key.replace(/^floor\./, '')))).toEqual([]);
+    expect(ACTION_KINDS.filter((kind) => !Object.hasOwn(actionItems.kind, kind))).toEqual([]);
   });
 
   it('every key a component asks for exists in both files of its namespace, dynamic keys through their listed keys', () => {
@@ -343,7 +345,7 @@ describe('locale files', () => {
   });
 
   it('keeps technical terms in English inside Thai text', () => {
-    const text = JSON.stringify(th);
+    const text = JSON.stringify([th, actionItemsTh]);
     for (const term of ['Action items', 'QC', 'merge', 'sandbox', 'PR', 'worker', 'host']) expect(text).toContain(term);
   });
 

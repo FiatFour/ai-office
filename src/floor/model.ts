@@ -1,4 +1,5 @@
 import type { Box, State } from '@agent-works/core';
+import type { FirewallCount } from '../../server/snapshot/firewall.ts';
 import type { HostInfo } from '../../server/snapshot/host.ts';
 
 export const STATIONS = ['ORDER', 'CODE', 'TEST', 'QC', 'MERGE', 'SHIPPING'] as const;
@@ -24,6 +25,7 @@ export const ACTION_KINDS = [
   'website',
   'alert',
   'job_failed',
+  'paused',
 ] as const;
 export type ActionKind = (typeof ACTION_KINDS)[number];
 
@@ -34,14 +36,25 @@ export interface SnapshotActionLike {
   readonly site?: string;
   readonly url?: string;
   readonly checks?: readonly string[];
+  readonly host?: string;
+  readonly port?: number;
+  readonly agent?: string;
+  readonly count?: number;
+  readonly allow?: boolean;
+  readonly job?: string;
+  readonly error?: string;
 }
 
 export interface SnapshotLike {
   readonly rev: number;
   readonly state: State;
   readonly actions?: readonly SnapshotActionLike[];
+  /** The workers the firewall or a hook paused. Only `POST /api/workers/resume` takes one off. */
+  readonly paused?: readonly string[];
+  readonly blocked?: readonly { readonly worker: string; readonly tool: string; readonly detail: string }[];
   readonly cages?: readonly unknown[];
   readonly host?: HostInfo | null;
+  readonly firewall?: FirewallCount | null;
 }
 
 export interface BoxView {
@@ -59,6 +72,8 @@ export interface ActionView {
   readonly worker: string | null;
   readonly detail: string | null;
   readonly url: string | null;
+  /** HQ's own item, absent for one the floor reads from the state alone. */
+  readonly source?: SnapshotActionLike;
 }
 
 export interface WorkerView {
@@ -76,6 +91,7 @@ export interface FloorView {
   readonly actions: readonly ActionView[];
   readonly counts: Readonly<Record<PanelLabel, number>>;
   readonly shipped: number;
+  readonly firewall: FirewallCount | null;
 }
 
 export const stationOf = (box: Box): { station: StationLabel | null; stamp: Stamp | null } => {
@@ -126,7 +142,11 @@ const actionOf = (action: SnapshotActionLike): { kind: ActionKind; detail: strin
   }
 };
 
-const actionsOf = (state: State, fromSnapshot: readonly SnapshotActionLike[]): readonly ActionView[] => {
+const actionsOf = (
+  state: State,
+  fromSnapshot: readonly SnapshotActionLike[],
+  paused: readonly string[],
+): readonly ActionView[] => {
   const boxes = Object.values(state.boxes);
   const out = new Map<string, ActionView>();
   const add = (view: Omit<ActionView, 'key' | 'worker'>): void => {
@@ -146,9 +166,12 @@ const actionsOf = (state: State, fromSnapshot: readonly SnapshotActionLike[]): r
   }
   for (const action of fromSnapshot) {
     const known = actionOf(action);
-    if (known !== null) add({ ...known, task: action.task ?? null, url: action.url ?? null });
+    if (known !== null) add({ ...known, task: action.task ?? null, url: action.url ?? null, source: action });
   }
-  return [...out.values()];
+  const held = paused.map(
+    (worker): ActionView => ({ key: `paused:${worker}`, kind: 'paused', task: null, worker, detail: null, url: null }),
+  );
+  return [...held, ...out.values()];
 };
 
 const moodOf = (
@@ -168,7 +191,7 @@ const moodOf = (
 export const floorView = (snapshot: SnapshotLike): FloorView => {
   const { state } = snapshot;
   const boxes = Object.values(state.boxes).sort((a, b) => a.seq - b.seq);
-  const actions = actionsOf(state, snapshot.actions ?? []);
+  const actions = actionsOf(state, snapshot.actions ?? [], snapshot.paused ?? []);
   const names = new Set<string>(Object.keys(state.staff));
   for (const box of boxes) for (const owner of owners(box)) names.add(owner);
   const counts = Object.fromEntries(PANEL.map((station) => [station, 0])) as Record<PanelLabel, number>;
@@ -189,5 +212,6 @@ export const floorView = (snapshot: SnapshotLike): FloorView => {
     actions,
     counts,
     shipped: boxes.filter((box) => box.state === 'shipped').length,
+    firewall: snapshot.firewall ?? null,
   };
 };

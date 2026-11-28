@@ -1,0 +1,65 @@
+{
+  "title": "Action items",
+  "close": "Close and return to the factory floor",
+  "subtitle": "Everything waiting on you. Agents keep working on other things meanwhile.",
+  "filterLabel": "Filter",
+  "filter": {
+    "all": "All",
+    "website": "Websites",
+    "decision": "Decisions",
+    "key": "API keys",
+    "review": "Reviews"
+  },
+  "allClear": "ALL CLEAR",
+  "empty": {
+    "all": "Nothing is waiting on you.",
+    "website": "No website is waiting.",
+    "decision": "No decision is waiting.",
+    "key": "HQ cannot ask for API keys yet.",
+    "review": "No review is waiting."
+  },
+  "from": "from",
+  "kind": {
+    "website": "Wants to reach {{site}} from its sandbox.",
+    "paused": "{{name}} is paused after repeated blocked attempts. It starts no new job until you resume it.",
+    "ready_to_merge": "Ready to merge {{task}}. Merge it on the host. HQ never merges.",
+    "closed_unmerged": "The PR for {{task}} was closed without a merge.",
+    "round_limit": "{{task}} used all its review rounds.",
+    "checks_failed": "{{task}} used all its fix rounds and CI is still red: {{detail}}",
+    "alert": "HQ raised an alert: {{detail}}",
+    "job_failed": "A job failed for {{task}}. {{detail}}"
+  },
+  "tries_one": "{{count}} blocked try",
+  "tries_other": "{{count}} blocked tries",
+  "noAllow": "No Allow: at least one try was not a plain unlisted website, for example a TLS name that differs from the host.",
+  "stillPaused": "{{name}} is paused. Allow does not resume it.",
+  "lastBlocked": "Last blocked:",
+  "op": {
+    "allow": "Allow site",
+    "dismiss": "Dismiss",
+    "resume": "Resume"
+  },
+  "openBrief": "Open the merge brief",
+  "openHost": "Open on the host",
+  "failed": "HQ did not do it: {{error}}",
+  "brief": {
+    "loading": "Reading the brief.",
+    "none": "The short brief is not available now. The merge brief page says why.",
+    "noRisk": "The work order sets no risk level",
+    "noFiles": "The host did not list the files",
+    "files_one": "{{count}} file",
+    "files_other": "{{count}} files",
+    "rounds_one": "{{count}} round",
+    "rounds_other": "{{count}} rounds",
+    "noStep": "No step was named",
+    "noCheck": "No manual check was named",
+    "row": {
+      "risk": "Risk",
+      "changed": "Changed",
+      "tests": "Checks",
+      "review": "Review",
+      "before": "Before merge",
+      "check": "How to check"
+    }
+  }
+}

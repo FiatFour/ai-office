@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const DRIVER = 'server/test/sandbox/driver.test.ts';
+const RELEASE = 'server/test/sandbox/release.test.ts';
 const EXPORT = 'server/test/sandbox/export.test.ts';
 const REGISTRY = 'server/test/registry.test.ts';
 const ATOMIC = 'server/test/atomic.test.ts';
@@ -893,6 +894,62 @@ const MUTANTS = [
     tests: ['server/test/hq.test.ts'],
   },
   {
+    name: 'cage-not-registered',
+    claim: 'the proxy learns each cage by its address',
+    edits: [
+      [
+        'server/sandbox/container.ts',
+        '      writeCages(firewall.cagesPath, this.identities);\n      const view',
+        '      const view',
+      ],
+    ],
+    tests: [DRIVER],
+  },
+  {
+    name: 'cage-stays-registered',
+    claim: 'a released cage leaves the registry',
+    edits: [['server/sandbox/container.ts', '      this.identities.delete(address);\n', '']],
+    tests: [DRIVER, RELEASE],
+  },
+  {
+    name: 'release-takes-any-cage-identity',
+    claim: 'releasing a cage never removes the identity of the cage that holds its old address now',
+    edits: [['server/sandbox/container.ts', '      if (holder !== id) continue;\n', '']],
+    tests: [RELEASE],
+  },
+  {
+    name: 'worker-rules-not-registered',
+    claim: "a worker's own rules reach the proxy",
+    edits: [
+      [
+        'server/sandbox/container.ts',
+        'allow: Object.hasOwn(this.workerAllow, spec.worker) ? (this.workerAllow[spec.worker] ?? []) : [],',
+        'allow: [],',
+      ],
+    ],
+    tests: [DRIVER],
+  },
+  {
+    name: 'allow-not-in-rules',
+    claim: 'an allowed site is counted as part of the allowlist',
+    edits: [['server/sandbox/container.ts', '    this.allowlist = [...this.allowlist, rule];\n', '']],
+    tests: [DRIVER],
+  },
+  {
+    name: 'cage-sends-telemetry',
+    claim: 'a cage turns off nonessential traffic',
+    edits: [
+      ['server/sandbox/container.ts', "        '-e',\n        'CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1',\n", ''],
+    ],
+    tests: [DRIVER],
+  },
+  {
+    name: 'cli-ignores-firewall-policy',
+    claim: 'serve gives HQ and the driver the configured policy',
+    edits: [['server/cli.ts', '      firewall: firewallFromConfig(raw),\n', '      firewall: firewallPolicy(),\n']],
+    tests: [CLI],
+  },
+  {
     name: 'changes-ready-while-red',
     claim: 'a PR with a red check is never READY',
     edits: [
@@ -1385,6 +1442,72 @@ const MUTANTS = [
     claim: 'the GitHub driver gives line counts',
     edits: [['server/githost/github.ts', "added: lines(file, 'additions'),", 'added: null,']],
     tests: ['server/test/brief.test.ts'],
+  },
+  {
+    name: 'actions-allow-resumes',
+    claim: 'Allow never resumes a paused worker',
+    edits: [
+      [
+        'server/hq.ts',
+        '    const handled = mode?.route(',
+        "    if (url.pathname === '/api/actions/allow') for (const worker of blocked.paused()) blocked.resume(worker);\n    const handled = mode?.route(",
+      ],
+    ],
+    tests: ['server/test/action-items.test.ts'],
+  },
+  {
+    name: 'actions-dismiss-resumes',
+    claim: 'Dismiss never resumes a paused worker',
+    edits: [
+      [
+        'server/hq.ts',
+        '    const handled = mode?.route(',
+        "    if (url.pathname === '/api/actions/dismiss') for (const worker of blocked.paused()) blocked.resume(worker);\n    const handled = mode?.route(",
+      ],
+    ],
+    tests: ['server/test/action-items.test.ts'],
+  },
+  {
+    name: 'actions-dismiss-hides-nothing',
+    claim: 'a dismissed website leaves the list',
+    edits: [['server/modes/cages.ts', ' && !dismissed.has(denial.site)', '']],
+    tests: ['server/test/action-items.test.ts'],
+  },
+  {
+    name: 'actions-dismiss-for-ever',
+    claim: 'the next denial brings a dismissed website back',
+    edits: [['server/modes/cages.ts', '        dismissed.delete(key.site);\n', '']],
+    tests: ['server/test/action-items.test.ts'],
+  },
+  {
+    name: 'actions-dismiss-as-allowed',
+    claim: 'Dismiss is not an Allow that hides the site for good',
+    edits: [['server/modes/cages.ts', 'dismissed.add(site);', 'allowed.add(site);']],
+    tests: ['server/test/action-items.test.ts'],
+  },
+  {
+    name: 'actions-dismiss-any-name',
+    claim: 'only a waiting website can be dismissed',
+    edits: [
+      [
+        'server/modes/cages.ts',
+        "if (typeof site !== 'string' || denials.get(site, Date.now()) === undefined)",
+        "if (typeof site !== 'string')",
+      ],
+    ],
+    tests: ['server/test/action-items.test.ts'],
+  },
+  {
+    name: 'actions-fronting-allowed',
+    claim: 'a fronting denial gets no Allow',
+    edits: [
+      [
+        'server/modes/cages.ts',
+        'const allow = valid !== null && denial.reason === NOT_ALLOWLISTED;',
+        'const allow = valid !== null;',
+      ],
+    ],
+    tests: ['server/test/action-items.test.ts'],
   },
 ];
 

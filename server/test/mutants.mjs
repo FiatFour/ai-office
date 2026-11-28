@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const DRIVER = 'server/test/sandbox/driver.test.ts';
+const RELEASE = 'server/test/sandbox/release.test.ts';
 const EXPORT = 'server/test/sandbox/export.test.ts';
 const REGISTRY = 'server/test/registry.test.ts';
 const ATOMIC = 'server/test/atomic.test.ts';
@@ -736,8 +737,14 @@ const MUTANTS = [
   {
     name: 'cage-stays-registered',
     claim: 'a released cage leaves the registry',
-    edits: [['server/sandbox/container.ts', "    this.identities.delete(this.addresses.get(id) ?? '');\n", '']],
-    tests: [DRIVER],
+    edits: [['server/sandbox/container.ts', '      this.identities.delete(address);\n', '']],
+    tests: [DRIVER, RELEASE],
+  },
+  {
+    name: 'release-takes-any-cage-identity',
+    claim: 'releasing a cage never removes the identity of the cage that holds its old address now',
+    edits: [['server/sandbox/container.ts', '      if (holder !== id) continue;\n', '']],
+    tests: [RELEASE],
   },
   {
     name: 'worker-rules-not-registered',

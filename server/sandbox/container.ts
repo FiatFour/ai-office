@@ -70,7 +70,8 @@ export class SandboxDriver {
   private readonly workerAllow: FirewallPolicy['workers'];
   /** The registry the proxy reads, by cage address. */
   private readonly identities = new Map<string, CageIdentity>();
-  private readonly addresses = new Map<string, string>();
+  /** The cage id that holds each address. An engine gives the address of a removed cage to the next one. */
+  private readonly holders = new Map<string, string>();
   private readonly homeWorker: (worker: string) => string;
   private readonly onDenial: (denial: Denial) => void;
   private firewall: Promise<Firewall> | null = null;
@@ -220,7 +221,7 @@ export class SandboxDriver {
         agent: spec.worker,
         allow: Object.hasOwn(this.workerAllow, spec.worker) ? (this.workerAllow[spec.worker] ?? []) : [],
       });
-      this.addresses.set(id, address);
+      this.holders.set(address, id);
       writeCages(firewall.cagesPath, this.identities);
       const view: CageView = {
         id,
@@ -264,8 +265,11 @@ export class SandboxDriver {
     if (view === undefined) return false;
     await this.engine.run(['rm', '-f', view.container]);
     this.cages.delete(id);
-    this.identities.delete(this.addresses.get(id) ?? '');
-    this.addresses.delete(id);
+    for (const [address, holder] of this.holders) {
+      if (holder !== id) continue;
+      this.identities.delete(address);
+      this.holders.delete(address);
+    }
     if (this.firewall !== null) writeCages((await this.firewall).cagesPath, this.identities);
     return true;
   }
@@ -279,7 +283,7 @@ export class SandboxDriver {
     const networks = lines(await this.engine.ok(['network', 'ls', '-q', ...filter])).length;
     this.cages.clear();
     this.identities.clear();
-    this.addresses.clear();
+    this.holders.clear();
     this.firewall = null;
     return { containers: before, networks };
   }

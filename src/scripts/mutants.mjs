@@ -240,12 +240,12 @@ const MUTANTS = [
   {
     name: 'locale-key-missing-th',
     claim: 'a key missing from th.json is caught',
-    edits: [['src/locales/th/floor.json', '"empty": "ไม่มีอะไรรอคุณ",\n', '']],
+    edits: [['src/locales/th/floor.json', '"noCrew": "ยังไม่มี worker",\n', '']],
   },
   {
     name: 'locale-key-missing-en',
     claim: 'a key missing from en.json is caught',
-    edits: [['src/locales/en/floor.json', '"empty": "Nothing is waiting on you.",\n', '']],
+    edits: [['src/locales/en/floor.json', '"noCrew": "No workers yet",\n', '']],
   },
   {
     name: 'locale-placeholder-lost',

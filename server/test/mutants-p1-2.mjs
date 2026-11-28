@@ -181,7 +181,7 @@ const MUTANTS = [
   {
     name: 'website-item-stays-after-allow',
     claim: 'Allow clears the website Action item',
-    edits: [['server/modes/cages.ts', 'if (!allowed.has(denial.site)) items.push', 'items.push']],
+    edits: [['server/modes/cages.ts', '!allowed.has(denial.site) && !dismissed', '!dismissed']],
     tests: [CAGES],
   },
   {

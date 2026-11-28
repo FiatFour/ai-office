@@ -91,12 +91,12 @@ const cagePart = async (browser, expect) => {
 
     await page.click(`${ticket(`website:${SITE}:443`)} [data-op="allow"]`);
     await gone(`website:${SITE}:443`);
+    const retry = await connectFrom(container, SITE);
+    expect(retry === '200', `the retry after Allow got ${retry}, not 200`);
     expect(
       wrote.join() === `/api/actions/allow {"host":"${SITE}","port":443}`,
       `the Allow click sent ${JSON.stringify(wrote)}`,
     );
-    const retry = await connectFrom(container, SITE);
-    expect(retry === '200', `the retry after Allow got ${retry}, not 200`);
     expect((await paused()) === 'nova', 'Allow resumed the worker');
     expect((await page.$(ticket('paused:nova'))) !== null, 'the paused ticket went away on Allow');
 
@@ -210,8 +210,14 @@ export const runActionItemsLane = async (browser) => {
     if (!holds) problems.push(what);
   };
   mkdirSync(OUT, { recursive: true });
-  await cagePart(browser, expect);
-  const compare = await factoryPart(browser, expect);
+  let compare = { ok: false, note: 'not run' };
+  // A step that throws is one more problem, so the findings before it are still named.
+  try {
+    await cagePart(browser, expect);
+    compare = await factoryPart(browser, expect);
+  } catch (error) {
+    problems.push(String(error instanceof Error ? error.message : error).split('\n')[0] ?? '');
+  }
   return {
     ok: problems.length === 0,
     compare,
@@ -225,11 +231,7 @@ export const runActionItemsLane = async (browser) => {
 if (import.meta.main) {
   const browser = await launch();
   try {
-    const verdict = await runActionItemsLane(browser).catch((error) => ({
-      ok: false,
-      note: String(error.message ?? error).split('\n')[0],
-      compare: { ok: false, note: 'not run' },
-    }));
+    const verdict = await runActionItemsLane(browser);
     console.log(`${verdict.ok ? 'PASS' : 'FAIL'} action items lane: ${verdict.note}`);
     console.log(`${verdict.compare.ok ? 'PASS' : 'FAIL'} action items artboard compare: ${verdict.compare.note}`);
     process.exitCode = verdict.ok && verdict.compare.ok ? 0 : 1;

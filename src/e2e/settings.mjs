@@ -60,7 +60,6 @@ const startPerson = () => {
   return { repo, cli, open, config, state, cleanup };
 };
 
-/** One box each with a CHANGES and a SHIPPED stamp on the floor. */
 const stampTwoBoxes = async (/** @type {string} */ url) => {
   const post = async (/** @type {unknown} */ event) => {
     const res = await fetch(`${url}/api/events`, { method: 'POST', body: JSON.stringify(event) });

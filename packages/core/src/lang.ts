@@ -8,8 +8,6 @@ export const langFromLocale = (locale: string | undefined): Lang =>
 
 /** What `/api/settings` answers. Both belong to the person at this computer, never to a factory. */
 export interface UserSettings {
-  /** The language of the screens. */
   readonly lang: Lang;
-  /** The language agents are asked to write in. */
   readonly agentLang: Lang;
 }

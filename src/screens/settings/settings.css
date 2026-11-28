@@ -51,7 +51,7 @@
   margin: 0;
   color: var(--mute);
 }
-.set-label {
+.set .set-label {
   margin: 0;
   font-size: 11px;
   color: #ffa726;

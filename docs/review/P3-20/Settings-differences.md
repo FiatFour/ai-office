@@ -187,7 +187,7 @@ D12 | changed | - | - | Markup and colours: the app stylesheet and shared panel 
   covers: paint:dom:button:border-top:#454b55 ;; paint:dom:button:border-top:#ffca28 ;; paint:dom:button:color:#ff8a80
   covers: paint:dom:div:bg:#15181c@70 ;; paint:dom:div:bg:#1f2328 ;; paint:dom:div:color:#f5f3ec
   covers: paint:dom:fieldset:border-bottom:#15181c ;; paint:dom:fieldset:border-left:#15181c ;; paint:dom:fieldset:border-right:#15181c
-  covers: paint:dom:fieldset:border-top:#15181c ;; paint:dom:h3:color:#ffa726 ;; paint:dom:header:bg:#1f2328@96
+  covers: paint:dom:fieldset:border-top:#15181c ;; paint:dom:h2:color:#ffa726 ;; paint:dom:header:bg:#1f2328@96
   covers: paint:dom:header:border-bottom:#15181c ;; paint:dom:header:border-left:#15181c ;; paint:dom:header:border-right:#15181c
   covers: paint:dom:header:border-top:#15181c ;; paint:dom:input:bg:#15181c ;; paint:dom:input:border-bottom:#454b55
   covers: paint:dom:input:border-left:#454b55 ;; paint:dom:input:border-right:#454b55 ;; paint:dom:input:border-top:#454b55
@@ -199,7 +199,7 @@ D12 | changed | - | - | Markup and colours: the app stylesheet and shared panel 
   covers: paint:dom:span:border-top:#454b55 ;; paint:dom:span:color:#1f2328 ;; paint:dom:span:color:#454b55
   covers: paint:dom:span:color:#9aa1ab ;; paint:dom:span:color:#ffa726 ;; shape:dom:a
   covers: shape:dom:b ;; shape:dom:button ;; shape:dom:div
-  covers: shape:dom:h3 ;; shape:dom:main ;; shape:dom:nav
+  covers: shape:dom:h2 ;; shape:dom:main ;; shape:dom:nav
   covers: shape:dom:p ;; shape:dom:rect ;; shape:dom:span
 D13 | fixed | Changes apply right away | - | The header line of the dialog, with the hazard stripe, the yellow title and the close control.
   covers: text:changes apply right away.

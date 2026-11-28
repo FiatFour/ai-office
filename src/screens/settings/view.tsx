@@ -33,7 +33,7 @@ const Project = () => {
   return (
     <div className="set-content">
       <p className="set-intro">{t('settings.intro')}</p>
-      <h3 className="pixel set-label">{t('settings.language')}</h3>
+      <h2 className="pixel set-label">{t('settings.language')}</h2>
       <div className="set-row">
         <span className="set-text">
           <b>{t('settings.screen.name')}</b>

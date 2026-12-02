@@ -28,7 +28,7 @@ const SET_VIEW = 'src/screens/settings/view.tsx';
 const AI_MODEL = 'src/screens/action-items/model.ts';
 const AI_VIEW = 'src/screens/action-items/view.tsx';
 
-/** @type {Array<{ name: string, claim: string, tier?: 'e2e' | 'lane9' | 'gates' | 'interrupt' | 'preflight' | 'prs' | 'settings' | 'brief' | 'actions', edits: Array<[file: string, find: string, replace: string]>, copies?: Array<[to: string, from: string]> }>} */
+/** @type {Array<{ name: string, claim: string, tier?: 'e2e' | 'lane9' | 'gates' | 'interrupt' | 'preflight' | 'prs' | 'settings' | 'brief' | 'actions' | 'terminal', edits: Array<[file: string, find: string, replace: string]>, copies?: Array<[to: string, from: string]> }>} */
 const MUTANTS = [
   {
     name: 'belt-is-code',
@@ -1713,6 +1713,56 @@ const MUTANTS = [
     tier: 'actions',
     edits: [[AI_VIEW, '    void read();\n  }, [read, push]);', '  }, [read, push]);']],
   },
+  {
+    name: 'terminal-screen-styles-refused',
+    claim: "xterm's colours apply under HQ's style policy",
+    tier: 'terminal',
+    edits: [
+      [
+        'src/screens/terminal/pane.tsx',
+        'const unstyle = adoptStyles(element);',
+        'const unstyle = (): void => {};\n      void adoptStyles;',
+      ],
+    ],
+  },
+  {
+    name: 'terminal-screen-no-resize',
+    claim: 'the cage learns the new size of the window',
+    tier: 'terminal',
+    edits: [
+      ['src/screens/terminal/pane.tsx', "term.onResize(({ cols, rows }) => send({ type: 'resize', cols, rows }));", ''],
+    ],
+  },
+  {
+    name: 'terminal-screen-keyboard-trap',
+    claim: 'a key leaves the terminal',
+    tier: 'terminal',
+    edits: [['src/screens/terminal/pane.tsx', 'told.current.onLeave?.();', 'void told;']],
+  },
+  {
+    name: 'terminal-screen-cursor-blinks',
+    claim: 'reduced motion holds the cursor still, also when tmux asks for a blink',
+    tier: 'terminal',
+    edits: [['src/screens/terminal/terminal.css', '    animation: none !important;\n', '']],
+  },
+  {
+    name: 'terminal-screen-lost-reason',
+    claim: 'the page says why a terminal closed',
+    tier: 'terminal',
+    edits: [['src/screens/terminal/model.ts', "  [CLOSE.stopped]: 'stopped',\n", '']],
+  },
+  {
+    name: 'terminal-screen-splits-pairs',
+    claim: 'a long paste is never cut inside a character',
+    tier: 'terminal',
+    edits: [
+      [
+        'src/screens/terminal/model.ts',
+        'if (end < data.length && last >= 0xd800 && last <= 0xdbff) end += 1;',
+        'void last;',
+      ],
+    ],
+  },
 ];
 
 const only = process.argv.slice(2);
@@ -1799,6 +1849,17 @@ const settings = async () => {
   });
   if (result.stdout.includes('PASS settings lane')) return null;
   return (result.stdout.match(/FAIL settings lane[^\n]{0,160}/) ?? ['settings lane crashed'])[0];
+};
+const terminal = async () => {
+  const built = await build();
+  if (built.status !== 0) return 'build failed';
+  const result = await run('node', ['src/e2e/terminal.mjs'], 300_000, {
+    ...process.env,
+    OUT: join(process.env.TMPDIR ?? '/tmp', 'mutant-terminal'),
+  });
+  // The artboard compare has its own line, so only the lane's verdict counts.
+  if (result.stdout.includes('PASS terminal lane')) return null;
+  return (result.stdout.match(/FAIL terminal lane[^\n]{0,160}/) ?? ['terminal lane crashed'])[0];
 };
 const actions = async () => {
   const built = await build();
@@ -1908,6 +1969,7 @@ for (const mutant of MUTANTS) {
       if (how === null && mutant.tier === 'settings') how = await settings();
       if (how === null && mutant.tier === 'brief') how = await brief();
       if (how === null && mutant.tier === 'actions') how = await actions();
+      if (how === null && mutant.tier === 'terminal') how = await terminal();
     }
     if (how === null) bad += 1;
     log(
@@ -1924,7 +1986,7 @@ for (const mutant of MUTANTS) {
       } else writeFileSync(path, bytes);
     }
     if (
-      ['e2e', 'preflight', 'prs', 'brief', 'settings', 'actions'].includes(mutant.tier ?? '') ||
+      ['e2e', 'preflight', 'prs', 'brief', 'settings', 'actions', 'terminal'].includes(mutant.tier ?? '') ||
       mutant.edits.some(([file]) => file.endsWith('.css'))
     )
       await build();

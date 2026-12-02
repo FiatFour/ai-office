@@ -1,0 +1,77 @@
+.term {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 12px;
+}
+.term main {
+  margin-top: 10px;
+  padding: 10px 12px;
+}
+.term-head,
+.term-title,
+.term-where,
+.term-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.term-logo {
+  font-size: 17px;
+  text-decoration: none;
+}
+.term-title {
+  border-bottom: 3px solid var(--ink);
+  padding-bottom: 8px;
+}
+.term-title h1 {
+  margin: 0;
+  font-size: 20px;
+  color: var(--yellow);
+}
+.term-mute {
+  font-size: 12px;
+  color: var(--mute);
+}
+.term-targets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 10px 0;
+  padding: 0;
+  border: 0;
+}
+.term-targets .btn {
+  min-height: 36px;
+}
+.term-where {
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--mute);
+}
+.term-where code {
+  font-family: "VT323", monospace;
+  font-size: 16px;
+}
+.term-screen {
+  height: 520px;
+  margin: 8px 0;
+  padding: 8px 10px;
+  background: #0d1a24;
+  border: 3px solid var(--ink);
+  box-shadow: inset 0 0 0 2px #23272d;
+  overflow: hidden;
+}
+.term-screen .xterm {
+  height: 100%;
+}
+.term-status {
+  min-height: 32px;
+}
+/* tmux turns the cursor's blink on with a terminal mode, which the `cursorBlink` option does not override. */
+@media (prefers-reduced-motion: reduce) {
+  .term-screen .xterm-cursor {
+    /* biome-ignore lint/complexity/noImportantStyles: the sheet xterm writes comes later and has the same weight */
+    animation: none !important;
+  }
+}

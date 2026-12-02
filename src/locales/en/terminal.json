@@ -1,0 +1,23 @@
+{
+  "title": "TERMINAL",
+  "intro": "Open a shell inside a worker's cage.",
+  "back": "Press the logo to go back to the factory floor",
+  "openIn": "Open a shell in",
+  "empty": "No cage is running. A terminal opens only inside a worker's cage.",
+  "where": "{{worker}}'s cage · task {{task}}",
+  "released": "This cage is no longer running",
+  "input": "Terminal input",
+  "status": { "connecting": "Connecting…", "live": "Connected" },
+  "closed": {
+    "ended": "Closed: the shell ended.",
+    "stopped": "Closed: the cage stopped.",
+    "unknown": "Closed: that cage is not running.",
+    "busy": "Closed: too many terminals are open.",
+    "failed": "Closed: HQ could not start a terminal on this machine.",
+    "lost": "Closed: the connection to HQ ended."
+  },
+  "reopen": "Open again",
+  "warning": "The agent in this cage can read what you type and see here. The cage holds its own login, so do not print secrets. HQ keeps no copy of this window; the screen stays in the cage until it stops.",
+  "keys": "Ctrl+Shift+Enter leaves the terminal.",
+  "noHost": "There is no shell on this machine here, in the repo or in any other folder."
+}

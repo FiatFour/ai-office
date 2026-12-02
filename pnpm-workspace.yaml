@@ -3,3 +3,7 @@ packages:
   - spikes/*
   - server
   - src
+# node-pty ships a prebuilt binary for linux, macOS and Windows on x64 and arm64. Its install script would only
+# compile from source when one is missing, so it never runs and no CI machine or user needs a compiler.
+allowBuilds:
+  node-pty: false

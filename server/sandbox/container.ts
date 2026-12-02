@@ -34,6 +34,21 @@ export interface CageView {
   readonly startedAt: number;
 }
 
+/**
+ * The program a person's terminal runs. Typing `leave` makes it quit: killing the engine's client would not end what
+ * it started in the cage. `release` stops watching for the cage to go.
+ */
+export interface CageTerminal {
+  readonly file: string;
+  readonly args: readonly string[];
+  readonly env: NodeJS.ProcessEnv;
+  readonly leave: string;
+  readonly release: () => void;
+}
+
+/** A key sequence no keyboard sends, bound in the cage's tmux to detach the client that sent it. */
+const LEAVE = '\u001b[5742~';
+
 export interface DriverOptions {
   readonly engine: Engine;
   readonly home: string;
@@ -77,6 +92,8 @@ export class SandboxDriver {
   private firewall: Promise<Firewall> | null = null;
   private rootless: boolean | null = null;
   private readonly cages = new Map<string, CageView>();
+  /** Told when a cage goes, by cage id. */
+  private readonly watchers = new Map<string, Set<() => void>>();
 
   constructor(options: DriverOptions) {
     this.engine = options.engine;
@@ -250,6 +267,72 @@ export class SandboxDriver {
     return this.engine.run(['exec', '-i', '-w', '/work', view.container, ...argv], options);
   }
 
+  /**
+   * A shell inside a cage this driver started, never a program on the host: the file is the engine, and the id only
+   * picks a container from the driver's own list. `onGone` runs when the cage is released.
+   * The shell runs in a tmux server of its own with no config file, and writes no history into the worker's home.
+   */
+  attachTerminal(id: string, onGone: () => void): CageTerminal | null {
+    const view = this.cages.get(id);
+    if (view === undefined) return null;
+    const watching = this.watchers.get(id) ?? new Set();
+    this.watchers.set(id, watching.add(onGone));
+    return {
+      file: this.engine.bin,
+      args: [
+        'exec',
+        '-it',
+        '-w',
+        '/work',
+        '-e',
+        'TERM=xterm-256color',
+        '-e',
+        'LANG=C.UTF-8',
+        '-e',
+        'HISTFILE=/dev/null',
+        view.container,
+        'tmux',
+        '-u',
+        '-L',
+        'aw-person',
+        '-f',
+        '/dev/null',
+        'new-session',
+        '-A',
+        '-s',
+        'aw',
+        'bash',
+        '--noprofile',
+        '--norc',
+        // No status bar: it is one more thing on a small screen, in colours HQ does not choose.
+        ';',
+        'set-option',
+        'status',
+        'off',
+        ';',
+        'set-option',
+        '-s',
+        'user-keys[0]',
+        LEAVE,
+        ';',
+        'bind-key',
+        '-n',
+        'User0',
+        'detach-client',
+      ],
+      env: this.engine.env,
+      leave: LEAVE,
+      release: () => void watching.delete(onGone),
+    };
+  }
+
+  private dropCage(id: string): void {
+    this.cages.delete(id);
+    const watching = this.watchers.get(id);
+    this.watchers.delete(id);
+    for (const gone of watching ?? []) gone();
+  }
+
   async allow(rule: string): Promise<void> {
     parseAllowlist(rule);
     if (siteOf(rule)?.site !== rule) throw new Error(`allowlist: not a host rule: ${JSON.stringify(rule)}`);
@@ -263,8 +346,9 @@ export class SandboxDriver {
   async releaseCage(id: string): Promise<boolean> {
     const view = this.cages.get(id);
     if (view === undefined) return false;
+    // Terminals close first, and no new one can attach while the engine removes the container.
+    this.dropCage(id);
     await this.engine.run(['rm', '-f', view.container]);
-    this.cages.delete(id);
     for (const [address, holder] of this.holders) {
       if (holder !== id) continue;
       this.identities.delete(address);
@@ -275,13 +359,13 @@ export class SandboxDriver {
   }
 
   async removeAll(): Promise<{ containers: number; networks: number }> {
+    for (const id of [...this.cages.keys()]) this.dropCage(id);
     const filter = filterArgs(this.project, this.hq);
     const before = lines(await this.engine.ok(['ps', '-aq', ...filter])).length;
     const firewall = this.firewall === null ? null : await this.firewall.catch(() => null);
     firewall?.stop();
     await lowerFirewall(this.engine, this.project, this.hq);
     const networks = lines(await this.engine.ok(['network', 'ls', '-q', ...filter])).length;
-    this.cages.clear();
     this.identities.clear();
     this.holders.clear();
     this.firewall = null;

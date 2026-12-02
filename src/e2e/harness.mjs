@@ -135,6 +135,7 @@ export const startHq = async ({ demo = false, port, intervalMs = 1500, args: ext
   }
   return {
     url,
+    home,
     stop,
     snapshot: async () => (await fetch(`${url}/api/snapshot`)).json(),
     events: async () => (await (await fetch(`${url}/api/events?after=0`)).json()).events,

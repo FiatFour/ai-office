@@ -14,6 +14,7 @@ const HQ = 'server/test/hq.test.ts';
 const CLI = 'server/test/cli.test.ts';
 const CONFIG = 'server/test/config.test.ts';
 const SETTINGS = 'server/test/settings.test.ts';
+const TERMINAL = ['server/test/terminal.test.ts'];
 const LOCKRACE = 'server/test/lockrace.test.ts';
 
 /** @type {Array<{ name: string, claim: string, edits: Array<[file: string, find: string, replace: string]>, tests: string[], survives?: boolean, env?: Record<string, string | undefined> }>} */
@@ -750,7 +751,7 @@ const MUTANTS = [
   {
     name: 'ws-upgrade-any-path',
     claim: 'only /api/ws upgrades',
-    edits: [['server/hq.ts', "pathname !== '/api/ws'", "pathname === '/never'"]],
+    edits: [['server/hq.ts', "path !== '/api/ws'", "path === '/never'"]],
     tests: [HQ],
   },
   {
@@ -1508,6 +1509,198 @@ const MUTANTS = [
       ],
     ],
     tests: ['server/test/action-items.test.ts'],
+  },
+  {
+    name: 'terminal-host-shell',
+    claim: 'a terminal runs the engine into a cage, never a host shell',
+    tests: TERMINAL,
+    edits: [['server/sandbox/container.ts', '      file: this.engine.bin,\n', "      file: '/bin/sh',\n"]],
+  },
+  {
+    name: 'terminal-any-id',
+    claim: 'an id that is no running cage of this driver opens nothing',
+    tests: TERMINAL,
+    edits: [
+      [
+        'server/sandbox/container.ts',
+        'attachTerminal(id: string, onGone: () => void): CageTerminal | null {\n    const view = this.cages.get(id);',
+        'attachTerminal(id: string, onGone: () => void): CageTerminal | null {\n    const view = this.cages.get(id) ?? this.list()[0];',
+      ],
+    ],
+  },
+  {
+    name: 'terminal-query-picks-program',
+    claim: 'nothing the page sends picks the program',
+    tests: TERMINAL,
+    edits: [
+      ['server/terminal/terminal.ts', 'pty = spawn(command, size);', 'pty = spawn({ ...command, file: cage }, size);'],
+    ],
+  },
+  {
+    name: 'terminal-frame-without-type',
+    claim: 'only an input frame types',
+    tests: TERMINAL,
+    edits: [
+      [
+        'server/terminal/protocol.ts',
+        "if (type === 'input' && typeof data === 'string') return { type, data };",
+        "if (typeof data === 'string') return { type: 'input', data };",
+      ],
+    ],
+  },
+  {
+    name: 'terminal-release-silent',
+    claim: 'a released cage closes its terminals',
+    tests: TERMINAL,
+    edits: [['server/sandbox/container.ts', '    for (const gone of watching ?? []) gone();', '    void watching;']],
+  },
+  {
+    name: 'terminal-release-after-rm',
+    claim: 'terminals close before the container is removed and none attaches meanwhile',
+    tests: TERMINAL,
+    edits: [
+      [
+        'server/sandbox/container.ts',
+        "    this.dropCage(id);\n    await this.engine.run(['rm', '-f', view.container]);",
+        "    await this.engine.run(['rm', '-f', view.container]);\n    this.dropCage(id);",
+      ],
+    ],
+  },
+  {
+    name: 'terminal-remove-all-silent',
+    claim: 'removing every cage closes every terminal',
+    tests: TERMINAL,
+    edits: [
+      [
+        'server/sandbox/container.ts',
+        '    for (const id of [...this.cages.keys()]) this.dropCage(id);',
+        '    this.cages.clear();',
+      ],
+    ],
+  },
+  {
+    name: 'terminal-stop-ignored',
+    claim: 'the stream closes when HQ releases the cage',
+    tests: TERMINAL,
+    edits: [['server/terminal/terminal.ts', "() => end(CLOSE.stopped, 'the cage stopped')", '() => {}']],
+  },
+  {
+    name: 'terminal-exit-keeps-stream',
+    claim: 'the stream closes when the cage ends the shell',
+    tests: TERMINAL,
+    edits: [
+      [
+        'server/terminal/terminal.ts',
+        'if (open) end(CLOSE.ended, `the shell ended with code ${code}`);',
+        'if (open) stop();',
+      ],
+    ],
+  },
+  {
+    name: 'terminal-types-after-close',
+    claim: 'nothing is typed into a cage once the terminal is closing',
+    tests: TERMINAL,
+    edits: [['server/terminal/terminal.ts', '    if (!open) return;\n    const frame', '    const frame']],
+  },
+  {
+    name: 'terminal-origin-optional',
+    claim: 'an upgrade with no Origin is refused',
+    tests: TERMINAL,
+    edits: [['server/hq.ts', 'req.headers.origin !== undefined &&', 'true &&']],
+  },
+  {
+    name: 'terminal-any-origin',
+    claim: 'a foreign Host or Origin gets no terminal',
+    tests: TERMINAL,
+    edits: [['server/hq.ts', "path === '/api/terminal' &&\n      sameOrigin(req) &&", "path === '/api/terminal' &&"]],
+  },
+  {
+    name: 'terminal-read-only-types',
+    claim: 'a read-only HQ gives no terminal input',
+    tests: TERMINAL,
+    edits: [['server/hq.ts', '      options.readOnly === undefined\n    )', '      true\n    )']],
+  },
+  {
+    name: 'terminal-logs-input',
+    claim: 'what is typed is not logged',
+    tests: TERMINAL,
+    edits: [
+      [
+        'server/terminal/terminal.ts',
+        "    if (frame?.type === 'input') pty.write(frame.data);",
+        "    if (frame?.type === 'input') {\n      console.log(frame.data);\n      pty.write(frame.data);\n    }",
+      ],
+    ],
+  },
+  {
+    name: 'terminal-keeps-history',
+    claim: 'the shell writes no history into the worker home',
+    tests: TERMINAL,
+    edits: [
+      ['server/sandbox/container.ts', "        'HISTFILE=/dev/null',", "        'HISTFILE=/home/agent/.bash_history',"],
+    ],
+  },
+  {
+    name: 'terminal-reads-agent-tmux-config',
+    claim: 'the shell reads no tmux config the agent can write',
+    tests: TERMINAL,
+    edits: [['server/sandbox/container.ts', "        '-f',\n        '/dev/null',\n", '']],
+  },
+  {
+    name: 'terminal-no-backpressure',
+    claim: 'output waits in the pty while the page is behind',
+    tests: TERMINAL,
+    edits: [['server/terminal/terminal.ts', '    paused = true;\n    pty.pause();', '    paused = true;']],
+  },
+  {
+    name: 'terminal-no-resume',
+    claim: 'output resumes once the page caught up',
+    tests: TERMINAL,
+    edits: [['server/terminal/terminal.ts', '      paused = false;\n      pty.resume();', '      paused = false;']],
+  },
+  {
+    name: 'terminal-leaves-shell-clients',
+    claim: 'a page that goes away asks its client to leave the cage',
+    tests: TERMINAL,
+    edits: [['server/terminal/terminal.ts', '    pty.write(command.leave);\n', '']],
+  },
+  {
+    name: 'terminal-never-killed',
+    claim: 'a client that does not leave is killed',
+    tests: TERMINAL,
+    edits: [
+      [
+        'server/terminal/terminal.ts',
+        '    leaving = setTimeout(() => pty.kill(), LEAVE_MS).unref();',
+        '    leaving = undefined;',
+      ],
+    ],
+  },
+  {
+    name: 'terminal-hq-close-leaves-pty',
+    claim: 'HQ closing kills every pty at once',
+    tests: TERMINAL,
+    edits: [
+      ['server/terminal/terminal.ts', "ws.on('close', () => stop(!closing()));", "ws.on('close', () => stop(true));"],
+    ],
+  },
+  {
+    name: 'terminal-unbounded',
+    claim: 'the number of open terminals is capped',
+    tests: TERMINAL,
+    edits: [
+      [
+        'server/terminal/terminal.ts',
+        'if (wss.clients.size > MAX_SESSIONS)',
+        'if (wss.clients.size > MAX_SESSIONS * 100)',
+      ],
+    ],
+  },
+  {
+    name: 'terminal-size-lost',
+    claim: 'the cage shell starts at the size of the page',
+    tests: TERMINAL,
+    edits: [['server/terminal/pty.ts', '      ...size,\n', '']],
   },
   {
     name: 'factory-branch-drops-factory',

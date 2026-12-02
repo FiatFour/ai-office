@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@agent-works/core": "workspace:*",
+    "node-pty": "1.2.0-beta.18",
     "ws": "8.23.0"
   },
   "devDependencies": {

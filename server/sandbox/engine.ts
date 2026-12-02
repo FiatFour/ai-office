@@ -54,7 +54,7 @@ export const runBinary = (bin: string, args: readonly string[], options: RunOpti
 export class Engine {
   readonly name: EngineName;
   readonly bin: string;
-  private readonly env: NodeJS.ProcessEnv;
+  readonly env: NodeJS.ProcessEnv;
 
   constructor(name: EngineName, env: NodeJS.ProcessEnv = process.env, bin: string = name) {
     this.name = name;

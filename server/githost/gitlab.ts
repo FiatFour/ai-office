@@ -21,6 +21,8 @@ import {
   type HttpRequest,
   id,
   isPlaced,
+  labelProblem,
+  labelsOf,
   MAX_FAILURES,
   MAX_LOGS,
   once,
@@ -92,9 +94,11 @@ export const GITLAB_WRITES: readonly WriteRule[] = [
   {
     method: 'POST',
     path: route('merge_requests'),
-    keys: ['source_branch', 'target_branch', 'title', 'description'],
+    keys: ['source_branch', 'target_branch', 'title', 'description', 'labels'],
     body: (b, scope) =>
-      branchProblem(b.source_branch) ?? (b.target_branch === scope.base ? null : `an MR must target ${scope.base}`),
+      branchProblem(b.source_branch) ??
+      (b.labels === undefined ? null : labelProblem(b.labels)) ??
+      (b.target_branch === scope.base ? null : `an MR must target ${scope.base}`),
   },
   {
     method: 'POST',
@@ -114,6 +118,11 @@ const noteUrl = (repo: string, number: number, note: string): string =>
 const authorOf = (actor: unknown, authorId: string): string =>
   id(actor, 'id') === authorId ? str(actor, 'username') : `gitlab-id-${authorId}`;
 
+const labelNames = (mr: unknown): string[] => {
+  const { labels } = mr as { labels?: unknown };
+  return Array.isArray(labels) ? labels.filter((label): label is string => typeof label === 'string') : [];
+};
+
 const mrFromApi = (repo: string, mr: unknown): ChangeFact => ({
   host: 'gitlab',
   kind: 'change',
@@ -129,6 +138,7 @@ const mrFromApi = (repo: string, mr: unknown): ChangeFact => ({
   headSha: str(mr, 'sha'),
   url: str(mr, 'web_url'),
   at: time(mr, 'updated_at'),
+  ...labelsOf(labelNames(mr)),
 });
 
 const note = (repo: string, number: number, n: unknown): CommentFact => {
@@ -317,6 +327,8 @@ export const gitlab = ({ send, log, repo, base }: GitlabOptions): GitHost => {
         target_branch: spec.base,
         title: spec.title,
         description: spec.body,
+        // GitLab takes a comma list. The write guard accepts exactly one factory label.
+        ...(spec.label === undefined ? {} : { labels: spec.label }),
       });
       return mrFromApi(repo, mr);
     },

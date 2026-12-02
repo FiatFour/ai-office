@@ -1702,6 +1702,222 @@ const MUTANTS = [
     tests: TERMINAL,
     edits: [['server/terminal/pty.ts', '      ...size,\n', '']],
   },
+  {
+    name: 'factory-branch-drops-factory',
+    claim: 'two factories never share a branch',
+    edits: [['packages/core/src/lifecycle.ts', '`aw/${task}`;', "`aw/${task.slice(task.indexOf('/') + 1)}`;"]],
+    tests: ['packages/core/test/factories.test.ts'],
+  },
+  {
+    name: 'factory-of-whole-task',
+    claim: 'the factory of a task is its first segment',
+    edits: [['packages/core/src/lifecycle.ts', "task.slice(0, task.indexOf('/'));", 'task;']],
+    tests: ['packages/core/test/factories.test.ts'],
+  },
+  {
+    name: 'factory-route-ignores-label',
+    claim: 'a PR labelled for another factory is not adopted',
+    edits: [
+      [
+        'server/githost/watch.ts',
+        'factoryLabel(factoryOf(task)).toLowerCase()) ? task : null;',
+        'factoryLabel(factoryOf(task)).toLowerCase()) ? task : task;',
+      ],
+    ],
+    tests: ['server/test/factories.test.ts'],
+  },
+  {
+    name: 'factory-route-needs-label',
+    claim: 'a PR with no factory label is routed by its branch',
+    edits: [['server/githost/watch.ts', 'return marks.length === 0 || marks', 'return marks']],
+    tests: ['server/test/factories.test.ts'],
+  },
+  {
+    name: 'factory-route-label-case',
+    claim: 'label names are compared without case',
+    edits: [['server/githost/watch.ts', '.map((label) => label.toLowerCase())', '']],
+    tests: ['server/test/factories.test.ts'],
+  },
+  {
+    name: 'factory-label-open-end',
+    claim: 'a factory label is the whole name',
+    edits: [['server/githost/watch.ts', '`^${PREFIX}${SEGMENT}$`', '`^${PREFIX}${SEGMENT}`']],
+    tests: ['server/test/factories.test.ts'],
+  },
+  {
+    name: 'factory-adopt-unchecked',
+    claim: 'HQ checks the label before it adopts a PR',
+    edits: [
+      ['server/modes/cages.ts', 'if (found !== null && routeChange(found) !== task)', 'if (found === undefined)'],
+    ],
+    tests: ['server/test/factories.test.ts'],
+  },
+  {
+    name: 'factory-second-lookup-unchecked',
+    claim: 'a PR that appears during the run is checked too',
+    edits: [['server/modes/cages.ts', '(await openOn(task)) ??', '(await host.findChange(repo, branch)) ??']],
+    tests: ['server/test/factories.test.ts'],
+  },
+  {
+    name: 'factory-no-label-asked',
+    claim: 'HQ labels the PR it opens',
+    edits: [['server/modes/cages.ts', 'label: factoryLabel(factoryOf(task)),', '']],
+    tests: ['server/test/factories.test.ts'],
+  },
+  {
+    name: 'factory-github-label-fatal',
+    claim: 'a refused label leaves the PR open and the job done',
+    edits: [['server/githost/github.ts', 'if (!(error instanceof HostError)) throw error;', 'throw error;']],
+    tests: ['server/test/factories.test.ts'],
+  },
+  {
+    name: 'factory-github-any-label',
+    claim: 'only a factory label can be written',
+    edits: [
+      ['server/githost/github.ts', 'b.labels.length === 1 ? labelProblem(b.labels[0])', 'b.labels.length === 1 ? null'],
+    ],
+    tests: ['server/test/factories.test.ts'],
+  },
+  {
+    name: 'factory-github-many-labels',
+    claim: 'one label is written at a time',
+    edits: [
+      [
+        'server/githost/github.ts',
+        'Array.isArray(b.labels) && b.labels.length === 1',
+        'Array.isArray(b.labels) && b.labels.length > 0',
+      ],
+    ],
+    tests: ['server/test/factories.test.ts'],
+  },
+  {
+    name: 'factory-github-labels-unread',
+    claim: 'a PR carries its labels back',
+    edits: [['server/githost/github.ts', "labels.map((label) => str(label, 'name')) : [];", '[] : [];']],
+    tests: ['server/test/factories.test.ts'],
+  },
+  {
+    name: 'factory-gitlab-any-label',
+    claim: 'only a factory label can be written to an MR',
+    edits: [['server/githost/gitlab.ts', '(b.labels === undefined ? null : labelProblem(b.labels)) ??', '']],
+    tests: ['server/test/factories.test.ts'],
+  },
+  {
+    name: 'factory-gitlab-label-unsent',
+    claim: 'the MR is opened with its label',
+    edits: [['server/githost/gitlab.ts', '...(spec.label === undefined ? {} : { labels: spec.label }),', '']],
+    tests: ['server/test/factories.test.ts'],
+  },
+  {
+    name: 'factory-gitlab-labels-unread',
+    claim: 'an MR carries its labels back',
+    edits: [
+      [
+        'server/githost/gitlab.ts',
+        "labels.filter((label): label is string => typeof label === 'string') : [];",
+        '[] : [];',
+      ],
+    ],
+    tests: ['server/test/factories.test.ts'],
+  },
+  {
+    name: 'factory-page-not-served',
+    claim: '/f/<factory>/ serves the floor',
+    edits: [['server/assets.ts', '(?:f\\/[a-z0-9][a-z0-9-]*\\/?)?$', '$']],
+    tests: ['src/test/factory-view.test.ts'],
+  },
+  {
+    name: 'factory-page-serves-below',
+    claim: 'nothing below a factory address is the page',
+    edits: [['server/assets.ts', '[a-z0-9-]*\\/?)?$/;', '[a-z0-9-]*\\/?)?/;']],
+    tests: ['src/test/factory-view.test.ts'],
+  },
+  {
+    name: 'factory-path-anywhere',
+    claim: 'only /f/<factory> names a factory',
+    edits: [['src/floor/factory.ts', '/^\\/f\\/(', '/\\/f\\/(']],
+    tests: ['src/test/factory-view.test.ts'],
+  },
+  {
+    name: 'factory-sees-all',
+    claim: 'a factory view holds only its own tasks',
+    edits: [['src/floor/factory.ts', 'factory === null || factoryOf(task) === factory;', 'true;']],
+    tests: ['src/test/factory-view.test.ts'],
+  },
+  {
+    name: 'factory-boxes-unscoped',
+    claim: 'boxes are scoped',
+    edits: [['src/floor/factory.ts', 'boxes: only(state.boxes, (box) => mine(box.id)),', 'boxes: state.boxes,']],
+    tests: ['src/test/factory-view.test.ts'],
+  },
+  {
+    name: 'factory-changes-unscoped',
+    claim: 'PRs are scoped',
+    edits: [['src/floor/factory.ts', 'return task !== null && mine(task);', 'return true;']],
+    tests: ['src/test/factory-view.test.ts'],
+  },
+  {
+    name: 'factory-shipments-unscoped',
+    claim: 'shipments are scoped',
+    edits: [
+      [
+        'src/floor/factory.ts',
+        'shipments: only(state.shipments, (shipment) => shipment.members.some(mine)),',
+        'shipments: state.shipments,',
+      ],
+    ],
+    tests: ['src/test/factory-view.test.ts'],
+  },
+  {
+    name: 'factory-actions-unscoped',
+    claim: 'action items are scoped',
+    edits: [['src/floor/factory.ts', 'snapshot.actions.filter(shown)', 'snapshot.actions']],
+    tests: ['src/test/factory-view.test.ts'],
+  },
+  {
+    name: 'factory-task-action-shown',
+    claim: 'an item with a task is scoped by it',
+    edits: [
+      [
+        'src/floor/factory.ts',
+        'if (action.task !== undefined) return mine(action.task);',
+        'if (action.task !== undefined) return true;',
+      ],
+    ],
+    tests: ['src/test/factory-view.test.ts'],
+  },
+  {
+    name: 'factory-machine-items-hidden',
+    claim: 'an item that names no task shows everywhere',
+    edits: [['src/floor/factory.ts', 'return tasks.length === 0 || tasks.some(mine);', 'return tasks.some(mine);']],
+    tests: ['src/test/factory-view.test.ts'],
+  },
+  {
+    name: 'factory-shipment-alert-unscoped',
+    claim: 'a shipment alert follows its members',
+    edits: [['src/floor/factory.ts', 'if (shipment !== undefined) return shipment.members;', '']],
+    tests: ['src/test/factory-view.test.ts'],
+  },
+  {
+    name: 'factory-pr-alert-unscoped',
+    claim: 'a PR alert follows its branch',
+    edits: [
+      ['src/floor/factory.ts', 'at < 0 ? subject : taskOfBranch(subject.slice(at + 1))', 'at < 0 ? subject : null'],
+    ],
+    tests: ['src/test/factory-view.test.ts'],
+  },
+  {
+    name: 'factory-pr-list-unscoped',
+    claim: 'the PR list is scoped',
+    edits: [['src/screens/prs/model.ts', 'rows.filter((row) => inFactory(factory, row.task))', 'rows']],
+    tests: ['src/test/factory-view.test.ts'],
+  },
+  {
+    name: 'factory-brief-unscoped',
+    claim: 'a factory opens no brief of another',
+    edits: [['src/screens/merge-brief/model.ts', 'task !== null && inFactory(factory, task) ? task : null', 'task']],
+    tests: ['src/test/factory-view.test.ts'],
+  },
 ];
 
 const only = process.argv.slice(2);

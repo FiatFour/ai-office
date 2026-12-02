@@ -24,6 +24,8 @@ import {
   type HttpRequest,
   id,
   isPlaced,
+  labelProblem,
+  labelsOf,
   MAX_FAILURES,
   MAX_LOGS,
   once,
@@ -147,9 +149,21 @@ export const GITHUB_WRITES: readonly WriteRule[] = [
     body: reviewProblem,
   },
   { method: 'POST', path: route('issues/\\d+/comments'), keys: ['body'] },
+  {
+    method: 'POST',
+    path: route('issues/\\d+/labels'),
+    keys: ['labels'],
+    body: (b) =>
+      Array.isArray(b.labels) && b.labels.length === 1 ? labelProblem(b.labels[0]) : 'one label is added at a time',
+  },
 ];
 
 const repoOf = (b: unknown): string => str(b, 'repository.full_name');
+
+const labelNames = (pr: unknown): string[] => {
+  const { labels } = pr as { labels?: unknown };
+  return Array.isArray(labels) ? labels.map((label) => str(label, 'name')) : [];
+};
 
 const change = (repo: string, pr: unknown): ChangeFact => ({
   host: 'github',
@@ -163,6 +177,7 @@ const change = (repo: string, pr: unknown): ChangeFact => ({
   headSha: str(pr, 'head.sha'),
   url: str(pr, 'html_url'),
   at: time(pr, 'updated_at'),
+  ...labelsOf(labelNames(pr)),
 });
 
 const changeFromList = (repo: string, pr: unknown): ChangeFact =>
@@ -347,7 +362,16 @@ export const github = ({ send, log, repo, base }: GithubOptions): GitHost => {
         base: spec.base,
         draft: false,
       });
-      return changeFromList(repo, pr);
+      const opened = changeFromList(repo, pr);
+      if (spec.label === undefined) return opened;
+      try {
+        await call('POST', `/repos/${repo}/issues/${opened.number}/labels`, { labels: [spec.label] });
+      } catch (error) {
+        // The PR is open and its branch routes it. A host that refuses the label must not fail the job.
+        if (!(error instanceof HostError)) throw error;
+        return opened;
+      }
+      return { ...opened, labels: [spec.label] };
     },
 
     async pushFiles(repo, spec) {

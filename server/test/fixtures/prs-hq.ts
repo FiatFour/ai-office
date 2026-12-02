@@ -2,7 +2,8 @@
 // in-memory GitHub, with the scripted runtime. The lane drives it with one command a line on stdin.
 //   argv: <home> <assets folder> <api call log>
 import { createInterface } from 'node:readline';
-import { scripted } from '../../agents/scripted.ts';
+import type { Ticket } from '../../agents/runtime.ts';
+import { type Script, scripted } from '../../agents/scripted.ts';
 import { withBriefs } from '../../brief/store.ts';
 import { github } from '../../githost/github.ts';
 import { fileLog } from '../../githost/host.ts';
@@ -25,7 +26,11 @@ let release = () => {};
 const released = new Promise<void>((resolve) => {
   release = resolve;
 });
-const agent = scripted({ scripts: SCRIPTS });
+// A second factory on the same repository, with a task name the first factory also uses.
+const TWIN = 'beta/t1';
+const tickets = { ...TICKETS, [TWIN]: { ...TICKETS['alpha/t1'], id: TWIN, title: 'Add a second greeting' } as Ticket };
+const scripts = { ...SCRIPTS, [TWIN]: SCRIPTS['alpha/t1'] as Script };
+const agent = scripted({ scripts });
 const held: typeof agent = {
   id: agent.id,
   run: async (job) => {
@@ -34,7 +39,7 @@ const held: typeof agent = {
   },
 };
 
-const shared = { repo: 'acme/app', base: 'main', tickets: TICKETS };
+const shared = { repo: 'acme/app', base: 'main', tickets };
 let deny: (denial: Denial) => void = () => {};
 const hq = await startHq({
   home,
@@ -71,7 +76,12 @@ createInterface({ input: process.stdin }).on('line', (line) => {
   // One denial of `<host>:443` by the author, as the egress proxy reports it.
   if (command === 'deny')
     deny({ host: argument ?? '', port: 443, agent: 'nova', reason, at: new Date().toISOString() });
-  const reply = command === 'calls' ? fake.calls.map(({ method, path }) => `${method} ${path}`) : [];
+  const reply =
+    command === 'calls'
+      ? fake.calls.map(({ method, path }) => `${method} ${path}`)
+      : command === 'labels'
+        ? fake.prs.map((pr) => `${pr.head} ${pr.labels.join(',')}`)
+        : [];
   process.stdout.write(`${JSON.stringify(reply)}\n`);
 });
 process.stdin.on('end', () => void hq.close().then(() => process.exit(0)));

@@ -50,7 +50,7 @@ What a host adapter must supply on a `change` fact or a poll: repo (the base rep
 
 ### Which change a box follows
 
-A change is identified by repo, number and branch (`repo#number@branch`, repo in lower case). A box follows one change on its branch `aw/<task>`. The choice uses only the facts, so arrival order cannot change it. Each change carries `first`, the smallest host time of any fact about it, which is a minimum and so joins like every other fact.
+A change is identified by repo, number and branch (`repo#number@branch`, repo in lower case). A box follows one change on its branch `aw/<task>`, where the task id is `<factory>/<task>`. The choice uses only the facts, so arrival order cannot change it. Each change carries `first`, the smallest host time of any fact about it, which is a minimum and so joins like every other fact.
 
 1. **A box follows the change it saw first for as long as that change is open or merged.** "First" means the smallest `first`, then the lower repo name, then the lower number as a number (`r#9` before `r#10`). A later PR on the same branch never takes the box, whatever its repo name, number or state. A merged change on another PR is not a reason to move either.
 2. **Only if the followed change is closed (not merged) may another take over.** The next change in the same order that is open or merged becomes the followed one. If it is open, the box goes from `cancelled` back to `test`. If it is merged, the box ships on it. If every change on the branch is closed, the box is cancelled for `closed`.

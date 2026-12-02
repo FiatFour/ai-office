@@ -3,6 +3,7 @@ import { appendFileSync } from 'node:fs';
 import type { CheckState, HostChangeState, PollEvent, Verdict, WebhookEvent } from '@agent-works/core';
 import { runBinary } from '../sandbox/engine.ts';
 import { BRANCH, bodyProblem, inlineCode, LINE_BREAK, MAX_BODY } from './sanitize.ts';
+import { FACTORY_LABEL } from './watch.ts';
 
 export type HostId = 'github' | 'gitlab';
 export type HostCheckState = CheckState | 'skipped';
@@ -30,6 +31,8 @@ export type HostEvent =
       readonly state: HostChangeState;
       readonly headSha: string;
       readonly url: string;
+      /** Left out when the PR carries no label. */
+      readonly labels?: readonly string[];
     })
   | (Source & {
       readonly kind: 'review';
@@ -158,7 +161,11 @@ export interface GitHost {
   readonly id: HostId;
   login(): Promise<string>;
   findChange(repo: string, branch: string): Promise<ChangeFact | null>;
-  openChange(repo: string, spec: { branch: string; base: string; title: string; body: string }): Promise<ChangeFact>;
+  /** A host that cannot add a label to the PR it just opened still returns the PR. */
+  openChange(
+    repo: string,
+    spec: { branch: string; base: string; title: string; body: string; label?: string },
+  ): Promise<ChangeFact>;
   pushFiles(
     repo: string,
     spec: { branch: string; base: string; files: readonly FileEdit[]; message: string },
@@ -409,6 +416,14 @@ export const filePathProblem = (path: unknown): string | null =>
   path.split('/').every((segment) => segment !== '' && !segment.startsWith('.') && !/[\\\p{Cc}]/u.test(segment))
     ? null
     : `the file path ${JSON.stringify(path)} is empty, hidden or holds a backslash`;
+
+export const labelsOf = (names: readonly string[]): { labels?: readonly string[] } =>
+  names.length === 0 ? {} : { labels: names };
+
+export const labelProblem = (label: unknown): string | null =>
+  typeof label === 'string' && FACTORY_LABEL.test(label)
+    ? null
+    : `the label ${JSON.stringify(label)} is not agent-works:<factory>`;
 
 export const branchProblem = (branch: unknown): string | null =>
   typeof branch === 'string' && BRANCH.test(branch)

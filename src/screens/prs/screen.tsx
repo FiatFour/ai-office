@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { factoryOfPath } from '../../floor/factory.ts';
 import { useHq } from '../../floor/useHq.ts';
 import { type Detail, fetchDetail, fetchList, type List } from './model.ts';
 import { Board } from './view.tsx';
@@ -33,7 +34,7 @@ const LOADING_DETAIL: Detail = { phase: 'loading' };
 
 const Prs = () => {
   const { snapshot } = useHq();
-  const list = useLatest(() => fetchList(), 'list', snapshot, LOADING_LIST);
+  const list = useLatest(() => fetchList(fetch, factoryOfPath(location.pathname)), 'list', snapshot, LOADING_LIST);
   const [picked, setPicked] = useState<number | null>(null);
   const rows = list.phase === 'rows' ? list.rows : [];
   const selected = rows.some((row) => row.number === picked) ? picked : (rows[0]?.number ?? null);

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { factoryOfPath, scopeSnapshot } from './factory.ts';
 import type { SnapshotLike } from './model.ts';
 
 export interface DemoInfo {
@@ -57,5 +58,10 @@ export const useHq = (): Hq => {
       });
   }, [rev]);
 
-  return { snapshot, open, demo };
+  const scoped = useMemo(() => {
+    const factory = factoryOfPath(location.pathname);
+    return snapshot === null || factory === null ? snapshot : scopeSnapshot(snapshot, factory);
+  }, [snapshot]);
+
+  return { snapshot: scoped, open, demo };
 };

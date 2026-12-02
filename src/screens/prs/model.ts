@@ -7,6 +7,7 @@ import type {
   HostRead,
   ReviewRoundView,
 } from '../../../server/snapshot/changes.ts';
+import { inFactory } from '../../floor/factory.ts';
 
 export type { Approval, ChangeDetail, ChangeRow, ChangeStamp, HostRead, ReviewRoundView };
 
@@ -24,12 +25,13 @@ export type Detail =
 
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
-export const fetchList = async (ask: typeof fetch = fetch): Promise<List> => {
+export const fetchList = async (ask: typeof fetch = fetch, factory: string | null = null): Promise<List> => {
   try {
     const res = await ask('/api/changes', { cache: 'no-store' });
     if (res.status === 404) return { phase: 'none' };
     if (!res.ok) return { phase: 'error', message: `HTTP ${res.status}` };
-    return { phase: 'rows', rows: ((await res.json()) as ChangesView).rows };
+    const { rows } = (await res.json()) as ChangesView;
+    return { phase: 'rows', rows: rows.filter((row) => inFactory(factory, row.task)) };
   } catch (error) {
     return { phase: 'error', message: messageOf(error) };
   }

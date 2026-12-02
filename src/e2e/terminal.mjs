@@ -140,15 +140,22 @@ const lane = async (browser, expect) => {
     const verdict = await screenGates({ browser, url: hq.url, screen: 'terminal' });
     expect(verdict.ok, `screen gates with a live terminal: ${verdict.problems.join('; ')}`);
 
+    // A page that opens already asking for reduced motion, as a person who set it would, and one that does not.
     for (const [motion, blinking] of /** @type {const} */ ([
       ['reduce', false],
       ['no-preference', true],
     ])) {
-      await page.emulateMedia({ reducedMotion: motion });
-      await page.click('.term-screen');
-      const blinks = await eventually(async () => ((await page.$('.xterm-cursor-blink')) !== null) === blinking, 5000);
-      expect(blinks, `with ${motion} the cursor ${blinking ? 'does not blink' : 'blinks'}`);
+      const calm = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: motion });
+      const watched = await calm.newPage();
+      await watched.goto(`${hq.url}/?lang=en#/terminal`);
+      expect(await state(watched, 'live'), `no terminal with ${motion}`);
+      await watched.click('.term-screen');
+      const seen = await eventually(async () => ((await watched.$('.xterm-cursor-blink')) !== null) === blinking, 5000);
+      expect(seen, `with ${motion} the cursor ${blinking ? 'does not blink' : 'blinks'}`);
+      await calm.close();
     }
+    // A cursor mid-blink would change the compare from run to run.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     // One fresh prompt and nothing else, so the artboard compare reads the same screen every time.
     await run(page, 'clear');
     expect(await eventually(async () => /^bash-[\d.]+\$$/.test((await rows(page)).trim())), 'clear left text behind');
@@ -184,6 +191,14 @@ const lane = async (browser, expect) => {
     const vega = await post(hq.url, '/api/cages', { task: 'alpha/t2', worker: 'vega', source });
     await page.click(`[data-cage="${vega.id}"]`);
     expect(await state(page, 'live'), 'the second cage did not connect');
+    const third = await post(hq.url, '/api/cages', { task: 'alpha/t3', worker: 'nova', source });
+    await page.click(`[data-cage="${third.id}"]`);
+    expect(await state(page, 'live'), 'the third cage did not connect');
+    await page.keyboard.press('Control+Shift+Enter');
+    const left = await page.evaluate(() => document.activeElement?.getAttribute('data-cage'));
+    expect(left === third.id, `Ctrl+Shift+Enter left focus on ${left}, not on the picked chip`);
+    await page.click(`[data-cage="${vega.id}"]`);
+    expect(await state(page, 'live'), 'the second cage did not connect again');
     await run(page, 'echo up-$((1+2))');
     expect(await shows(page, /up-3/), 'no output from the second cage');
     docker('kill', vega.container);

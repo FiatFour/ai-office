@@ -184,7 +184,7 @@ D11 | changed | - | Connected | Added: the connection state with the reason a te
   covers: role:aria:status ;; text:connected ;; text:ctrl+shift+enter leaves the terminal.
 
 D12 | changed | - | - | The cursor: the terminal draws and blinks its own, and holds it still with reduced motion.
-  covers: class:blink ;; anim:blink ;; anim:blink_block_1
+  covers: class:blink ;; anim:blink
 
 D13 | changed | - | - | Markup and colours: the app stylesheet, shared panel and bundled fonts are used.
   covers: paint:dom:div:bg:#1f2328 ;; paint:dom:div:bg:#15181c@62 ;; paint:dom:header:bg:#1f2328@96

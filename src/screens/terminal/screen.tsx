@@ -57,7 +57,10 @@ const TerminalScreen = () => {
               key={`${picked}:${attempt}`}
               cage={picked}
               onStatus={setStatus}
-              onLeave={() => section.current?.querySelector<HTMLElement>('[aria-pressed="true"], .btn')?.focus()}
+              onLeave={() => {
+                const find = (selector: string) => section.current?.querySelector<HTMLElement>(selector);
+                (find('[aria-pressed="true"]') ?? find('.btn'))?.focus();
+              }}
             />
             <StatusLine
               status={status}

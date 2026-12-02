@@ -150,8 +150,17 @@ const lane = async (browser, expect) => {
       await watched.goto(`${hq.url}/?lang=en#/terminal`);
       expect(await state(watched, 'live'), `no terminal with ${motion}`);
       await watched.click('.term-screen');
-      const seen = await eventually(async () => ((await watched.$('.xterm-cursor-blink')) !== null) === blinking, 5000);
+      // A cursor starts blinking a moment after the focus, so absence is read after that moment.
+      if (!blinking) await sleep(1500);
+      const seen = blinking
+        ? await eventually(async () => (await watched.$('.xterm-cursor-blink')) !== null, 5000)
+        : (await watched.$('.xterm-cursor-blink')) === null;
       expect(seen, `with ${motion} the cursor ${blinking ? 'does not blink' : 'blinks'}`);
+      if (blinking) {
+        await watched.emulateMedia({ reducedMotion: 'reduce' });
+        const stilled = await eventually(async () => (await watched.$('.xterm-cursor-blink')) === null, 5000);
+        expect(stilled, 'asking for reduced motion left the cursor blinking');
+      }
       await calm.close();
     }
     // A cursor mid-blink would change the compare from run to run.

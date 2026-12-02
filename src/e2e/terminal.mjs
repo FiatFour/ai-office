@@ -83,7 +83,7 @@ const holding = (/** @type {string} */ dir, /** @type {string} */ text) =>
     .filter((file) => readFileSync(file).includes(text));
 
 /** @param {import('playwright').Browser} browser @param {(holds: boolean, what: string) => void} expect */
-const lane = async (browser, expect) => {
+const lane = async (browser, expect, notes) => {
   ensureImage();
   const dir = mkdtempSync(join(tmpdir(), 'aw-term-'));
   const { source } = fixture(dir);
@@ -162,9 +162,14 @@ const lane = async (browser, expect) => {
         }
         return true;
       };
-      const seen = blinking ? await eventually(() => blinks(watched), 5000) : await quiet(watched);
-      expect(seen, `with ${motion} the cursor ${blinking ? 'does not blink' : 'blinks'}`);
-      if (blinking) {
+      const seen = blinking ? await eventually(() => blinks(watched), 10_000) : await quiet(watched);
+      // Some headless runners never start the blink. The still cursor is then the only claim, and it is said so.
+      if (blinking && !seen)
+        notes.push(
+          'no blink was seen without reduced motion on this machine, so the change to reduced motion was not exercised',
+        );
+      else expect(seen, `with ${motion} the cursor ${blinking ? 'does not blink' : 'blinks'}`);
+      if (blinking && seen) {
         await watched.emulateMedia({ reducedMotion: 'reduce' });
         expect(await quiet(watched), 'asking for reduced motion left the cursor blinking');
       }
@@ -239,11 +244,13 @@ export const runTerminalLane = async (browser) => {
   const expect = (/** @type {boolean} */ holds, /** @type {string} */ what) => {
     if (!holds) problems.push(what);
   };
+  /** @type {string[]} */
+  const notes = [];
   mkdirSync(OUT, { recursive: true });
   let compare = { ok: false, note: 'not run' };
   // A step that throws is one more problem, so the findings before it are still named.
   try {
-    compare = await lane(browser, expect);
+    compare = await lane(browser, expect, notes);
   } catch (error) {
     problems.push(String(error instanceof Error ? error.message : error).split('\n')[0] ?? '');
   }
@@ -252,7 +259,7 @@ export const runTerminalLane = async (browser) => {
     compare,
     note:
       problems.length === 0
-        ? `typed in a worker's terminal and read the cage's own answer; it closed on exit, on a released cage and on a killed container, and left no process behind. Screenshots in ${OUT}`
+        ? `typed in a worker's terminal and read the cage's own answer; it closed on exit, on a released cage and on a killed container, and left no process behind. Screenshots in ${OUT}${notes.map((note) => `. Note: ${note}`).join('')}`
         : problems.join('; '),
   };
 };

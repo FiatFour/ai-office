@@ -185,6 +185,8 @@ export interface Reduced {
 const TASK = /^[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*$/;
 const BRANCH = /^aw\/([a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*)$/;
 
+/** A task id is `<factory>/<task>`, so its branch is `aw/<factory>/<task>` and the branch alone names the factory. */
+export const factoryOf = (task: TaskId): string => task.slice(0, task.indexOf('/'));
 export const branchOf = (task: TaskId): string => `aw/${task}`;
 export const taskOfBranch = (branch: string): TaskId | null => BRANCH.exec(branch)?.[1] ?? null;
 const hostRef = (repo: string, number: number): string => `${repo}#${number}`;

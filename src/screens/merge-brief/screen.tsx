@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { factoryOfPath } from '../../floor/factory.ts';
 import { useHq } from '../../floor/useHq.ts';
 import { fetchBrief, newestOnly, type Page, taskOf } from './model.ts';
 import { Board } from './view.tsx';
@@ -26,7 +27,7 @@ const NOTHING: ReadonlySet<string> = new Set();
 
 const MergeBrief = () => {
   const { snapshot } = useHq();
-  const page = usePage(taskOf(location.search), snapshot);
+  const page = usePage(taskOf(location.search, factoryOfPath(location.pathname)), snapshot);
   const head = page.phase === 'read' && page.answer.state === 'brief' ? page.answer.brief.head : null;
   // Ticks belong to one head: a new commit has not been looked at.
   const [kept, setKept] = useState<{ head: string | null; ticked: ReadonlySet<string> }>({

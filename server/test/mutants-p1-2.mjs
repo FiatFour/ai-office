@@ -120,7 +120,7 @@ const MUTANTS = [
     claim: 'a restarted author job adopts the open PR instead of opening a second or running the agent again',
     edits: [
       ['server/modes/cages.ts', 'if (existing !== null) return void (await poll(existing.number));', ''],
-      ['server/modes/cages.ts', '(await host.findChange(repo, branch)) ??', ''],
+      ['server/modes/cages.ts', '(await openOn(task)) ??', ''],
     ],
     tests: [CAGES],
   },

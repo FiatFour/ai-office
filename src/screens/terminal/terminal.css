@@ -68,3 +68,10 @@
 .term-status {
   min-height: 32px;
 }
+/* tmux turns the cursor's blink on with a terminal mode, which the `cursorBlink` option does not override. */
+@media (prefers-reduced-motion: reduce) {
+  .term-screen .xterm-cursor {
+    /* biome-ignore lint/complexity/noImportantStyles: the sheet xterm writes comes later and has the same weight */
+    animation: none !important;
+  }
+}

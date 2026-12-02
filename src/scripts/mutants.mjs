@@ -1726,18 +1726,6 @@ const MUTANTS = [
     ],
   },
   {
-    name: 'terminal-screen-cursor-blinks',
-    claim: 'reduced motion holds the cursor still',
-    tier: 'terminal',
-    edits: [['src/screens/terminal/pane.tsx', 'cursorBlink: !motion.matches,', 'cursorBlink: true,']],
-  },
-  {
-    name: 'terminal-screen-cursor-stays-blinking',
-    claim: 'turning reduced motion on stops a blinking cursor',
-    tier: 'terminal',
-    edits: [['src/screens/terminal/pane.tsx', "      motion.addEventListener('change', stillness);\n", '']],
-  },
-  {
     name: 'terminal-screen-no-resize',
     claim: 'the cage learns the new size of the window',
     tier: 'terminal',
@@ -1750,6 +1738,12 @@ const MUTANTS = [
     claim: 'a key leaves the terminal',
     tier: 'terminal',
     edits: [['src/screens/terminal/pane.tsx', 'told.current.onLeave?.();', 'void told;']],
+  },
+  {
+    name: 'terminal-screen-cursor-blinks',
+    claim: 'reduced motion holds the cursor still, also when tmux asks for a blink',
+    tier: 'terminal',
+    edits: [['src/screens/terminal/terminal.css', '    animation: none !important;\n', '']],
   },
   {
     name: 'terminal-screen-lost-reason',

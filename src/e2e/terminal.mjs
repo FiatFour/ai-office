@@ -150,16 +150,23 @@ const lane = async (browser, expect) => {
       await watched.goto(`${hq.url}/?lang=en#/terminal`);
       expect(await state(watched, 'live'), `no terminal with ${motion}`);
       await watched.click('.term-screen');
-      // A cursor starts blinking a moment after the focus, so absence is read after that moment.
-      if (!blinking) await sleep(1500);
-      const seen = blinking
-        ? await eventually(async () => (await watched.$('.xterm-cursor-blink')) !== null, 5000)
-        : (await watched.$('.xterm-cursor-blink')) === null;
+      // The blink is a CSS animation that is off half the time, so a still cursor is read over a second.
+      const blinks = (/** @type {import('playwright').Page} */ target) =>
+        target.evaluate(() =>
+          document.getAnimations().some((one) => /blink/.test(/** @type {any} */ (one).animationName ?? '')),
+        );
+      const quiet = async (/** @type {import('playwright').Page} */ target) => {
+        for (let n = 0; n < 10; n += 1) {
+          if (await blinks(target)) return false;
+          await sleep(100);
+        }
+        return true;
+      };
+      const seen = blinking ? await eventually(() => blinks(watched), 5000) : await quiet(watched);
       expect(seen, `with ${motion} the cursor ${blinking ? 'does not blink' : 'blinks'}`);
       if (blinking) {
         await watched.emulateMedia({ reducedMotion: 'reduce' });
-        const stilled = await eventually(async () => (await watched.$('.xterm-cursor-blink')) === null, 5000);
-        expect(stilled, 'asking for reduced motion left the cursor blinking');
+        expect(await quiet(watched), 'asking for reduced motion left the cursor blinking');
       }
       await calm.close();
     }

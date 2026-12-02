@@ -39,6 +39,7 @@
     "break": "On break"
   },
   "worker": {
+    "open": "Open worker file",
     "file": "Worker card",
     "state": "State",
     "task": "Box",

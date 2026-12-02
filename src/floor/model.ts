@@ -1,6 +1,8 @@
 import type { Box, State } from '@agent-works/core';
+import type { ModeView } from '../../server/modes/cages.ts';
 import type { FirewallCount } from '../../server/snapshot/firewall.ts';
 import type { HostInfo } from '../../server/snapshot/host.ts';
+import type { Denial } from '../../server/snapshot.ts';
 
 export const STATIONS = ['ORDER', 'CODE', 'TEST', 'QC', 'MERGE', 'SHIPPING'] as const;
 export type StationLabel = (typeof STATIONS)[number];
@@ -51,7 +53,15 @@ export interface SnapshotLike {
   readonly actions?: readonly SnapshotActionLike[];
   /** The workers the firewall or a hook paused. Only `POST /api/workers/resume` takes one off. */
   readonly paused?: readonly string[];
-  readonly blocked?: readonly { readonly worker: string; readonly tool: string; readonly detail: string }[];
+  readonly blocked?: readonly {
+    readonly worker: string;
+    readonly tool: string;
+    readonly detail: string;
+    readonly layer?: string;
+    readonly at?: number;
+  }[];
+  readonly denials?: readonly Denial[];
+  readonly mode?: ModeView | null;
   readonly cages?: readonly unknown[];
   readonly host?: HostInfo | null;
   readonly firewall?: FirewallCount | null;
@@ -215,3 +225,7 @@ export const floorView = (snapshot: SnapshotLike): FloorView => {
     firewall: snapshot.firewall ?? null,
   };
 };
+
+/** A key pressed in a text field is for the field, never for a shortcut of the page. */
+export const typing = (target: EventTarget | null): boolean =>
+  target instanceof HTMLElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName);

@@ -1,0 +1,71 @@
+{
+  "title": "WORKER FILE",
+  "back": "← Back to factory floor",
+  "none": "none",
+  "pick": "Pick a worker. Keys 1 to 9 open the nth worker of the crew.",
+  "unknown": "The crew has no worker named {{worker}}.",
+  "profile": "Worker profile",
+  "keys": "Key {{position}} opens this file from the floor.",
+  "stats": {
+    "title": "STATS",
+    "energy": "Energy (context left)",
+    "energyNone": "Not collected: HQ does not read the agent's context window.",
+    "tokens": "Tokens used on this order",
+    "tokensNone": "Not collected: no usage has been read for this order yet.",
+    "tokensUsed": "{{input}} in, {{output}} out",
+    "rounds": "Fix rounds"
+  },
+  "tabs": {
+    "label": "Worker panels",
+    "terminal": "Terminal",
+    "order": "Work order",
+    "sandbox": "Sandbox",
+    "messages": "Messages"
+  },
+  "terminal": {
+    "none": "{{worker}} has no running cage, so there is no terminal to open. A terminal opens only inside a worker's cage.",
+    "pick": "Open a shell for task",
+    "where": "Cage for task {{task}}",
+    "warning": "The agent in this cage can read what you type and see here. The cage holds its own login, so do not print secrets. Ctrl+Shift+Enter leaves the terminal."
+  },
+  "order": {
+    "none": "This worker has no work order right now.",
+    "station": "Station",
+    "shipment": "Shipment",
+    "branch": "Branch",
+    "noBranch": "No branch yet",
+    "pr": "Pull request",
+    "noPr": "None yet",
+    "prState": "#{{number}} ({{state}})",
+    "checks": "Checks",
+    "noChecks": "No checks reported on this commit.",
+    "check": { "passed": "passed", "failed": "failed", "running": "running" },
+    "doneWhen": "Done when",
+    "doneWhenNone": "Not collected: HQ keeps the order's id and branch, not its text."
+  },
+  "sandbox": {
+    "intro": "Every website {{worker}} tried to reach and HQ refused. Blocked until you allow it.",
+    "none": "No website was refused for this worker.",
+    "paused": "This worker is paused by the firewall.",
+    "pausedLink": "Resume it in Action items.",
+    "failed": "HQ refused: {{why}}",
+    "site": "Website",
+    "tries": "Tries",
+    "state": "Status",
+    "actions": "Action",
+    "blocked": "BLOCKED",
+    "answered": "ANSWERED",
+    "op": { "allow": "Allow", "dismiss": "Dismiss", "resume": "Resume" }
+  },
+  "messages": {
+    "intro": "What HQ and the reviewers said about this worker's order.",
+    "none": "Nothing was said about this worker yet.",
+    "refused": "Refused: {{what}}",
+    "verdict": {
+      "approve": "Approved the pull request.",
+      "changes": "Asked for changes.",
+      "comment": "Left a comment."
+    },
+    "noSend": "Messages to a worker are not built: HQ has no channel to an agent in a cage."
+  }
+}

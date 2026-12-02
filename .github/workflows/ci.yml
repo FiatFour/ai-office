@@ -378,7 +378,11 @@ jobs:
         run: |
           node src/e2e/settings.mjs
           if ($LASTEXITCODE -ne 0) { throw "the settings lane failed" }
-      - name: Worker terminal (type and read in a real cage, closes when the cage stops) and its artboard compare
+      - name: Worker file (key 1 on a live run, one station per box, work order, Allow in the sandbox tab)
+        run: |
+          node src/e2e/worker.mjs
+          if ($LASTEXITCODE -ne 0) { throw "the worker file lane failed" }
+      - name: Worker terminal (type and read in a real cage, closes when the cage stops), the worker file's terminal tab and the artboard compares
         run: |
           node src/e2e/terminal.mjs
           if ($LASTEXITCODE -ne 0) { throw "the terminal lane failed" }

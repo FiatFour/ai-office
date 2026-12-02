@@ -225,9 +225,12 @@ try {
   lane(8.5, 'html lang follows the switch', langEn === 'en', `back to ${langEn}`);
   await page.keyboard.press('Escape');
 
-  await page.keyboard.press('1');
-  const cardName = await page.$eval('[data-testid=worker-card] b', (node) => node.textContent);
   const firstName = await page.$eval('[data-worker]', (node) => node.getAttribute('data-worker'));
+  await page.keyboard.press('1');
+  await page.waitForSelector('.wk[data-phase="done"] .wk-body h1');
+  const cardName = await page.$eval('.wk-body h1', (node) => node.textContent);
+  await page.goBack();
+  await page.waitForSelector('[data-worker]');
   await page.keyboard.press('d');
   const debugOpen = await page.locator('[data-testid=drawer-debug]').count();
   await shot(page, 'keys.png');
@@ -237,7 +240,7 @@ try {
     10,
     'keys 1 and D',
     cardName?.toLowerCase() === firstName && debugOpen === 1 && debugClosed === 0,
-    `1 opened ${cardName}, D opened then closed Debug`,
+    `1 opened the file of ${cardName}, D opened then closed Debug`,
   );
 
   await page.keyboard.press('Escape');
@@ -392,7 +395,7 @@ try {
   );
   await audit(page, 'live EN Action items drawer (one ticket for nova)');
   await page.keyboard.press('Escape');
-  await page.keyboard.press('1');
+  await page.click('.crew-row');
   await audit(page, 'live EN floor with the worker card open');
   await page.keyboard.press('Escape');
   await page.click('[data-testid=open-settings]');

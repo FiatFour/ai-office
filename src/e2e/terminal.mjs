@@ -7,6 +7,7 @@ import { artboardSpec, canvasCompare } from './canvas-compare.mjs';
 import { fixture, post } from './firewall.mjs';
 import { screenGates } from './gates.mjs';
 import { human, launch, OUT, ROOT, startHqFree } from './harness.mjs';
+import { WORKER_SPEC } from './worker.mjs';
 
 /**
  * Type in a worker's terminal and see the output, on a real HQ, a real cage and tmux in it. Then what ends a terminal:
@@ -182,6 +183,30 @@ const lane = async (browser, expect, notes) => {
     expect(await eventually(async () => /^bash-[\d.]+\$$/.test((await rows(page)).trim())), 'clear left text behind');
     await page.screenshot({ path: join(OUT, 'terminal-live.png') });
     const compare = await canvasCompare(browser, page, { inventory: {}, text: '' }, TERMINAL_SPEC);
+
+    // The same terminal as the Terminal tab of the worker's file, then its gates and its artboard compare.
+    const file = await ctx.newPage();
+    await file.goto(`${hq.url}/?lang=en&worker=nova#/worker`);
+    expect(await state(file, 'live'), 'the Terminal tab of the worker file did not connect');
+    await run(file, 'echo "tab $((6*7)) in $(pwd)"');
+    expect(await shows(file, /tab 42 in \/work/), 'no output in the Terminal tab of the worker file');
+    expect(
+      (await entering(nova.container)) === 2,
+      `${await entering(nova.container)} processes after the second terminal`,
+    );
+    await run(file, 'clear; echo gates');
+    expect(await shows(file, /gates/), 'no output before the gates of the worker file');
+    const fileVerdict = await screenGates({ browser, url: hq.url, screen: 'worker', search: '&worker=nova' });
+    expect(fileVerdict.ok, `screen gates on the worker file with a live terminal: ${fileVerdict.problems.join('; ')}`);
+    await file.emulateMedia({ reducedMotion: 'reduce' });
+    await run(file, 'clear');
+    expect(await eventually(async () => /^bash-[\d.]+\$$/.test((await rows(file)).trim())), 'clear left text behind');
+    await file.screenshot({ path: join(OUT, 'worker-terminal.png') });
+    const fileCompare = await canvasCompare(browser, file, { inventory: {}, text: '' }, WORKER_SPEC);
+    expect(fileCompare.ok, `artboard compare of the worker file: ${fileCompare.note}`);
+    notes.push(`worker file artboard compare: ${fileCompare.note}`);
+    await file.close();
+    expect(await eventually(() => entering(nova.container) === 1), 'a closed worker file left its process running');
 
     await page.keyboard.press('Control+Shift+Enter');
     const focused = await page.evaluate(() => document.activeElement?.getAttribute('data-cage'));

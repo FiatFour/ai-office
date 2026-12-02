@@ -554,3 +554,9 @@ main {
   height: 8px;
   background: #66bb6a;
 }
+.card a.btn {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 6px;
+  text-decoration: none;
+}

@@ -452,8 +452,8 @@ const settle = async (page, screen, ready, timeout) => {
 };
 
 /**
- * @param {{ browser: import('playwright').Browser, url: string, screen?: string, ready?: string, langs?: string[], readyMs?: number }} options
- * `screen` is a registered screen id (route `#/<id>`), or `main` for the floor. `ready` overrides the selector the screen declares.
+ * @param {{ browser: import('playwright').Browser, url: string, screen?: string, ready?: string, langs?: string[], readyMs?: number, search?: string }} options
+ * `search` is more query text for a screen that reads its own (`&worker=nova`). `screen` is a registered screen id (route `#/<id>`), or `main` for the floor. `ready` overrides the selector the screen declares.
  * @returns {Promise<{ ok: boolean, problems: string[], notes: string[], notReady: string | null, console: string[] }>}
  */
 export const screenGates = async ({
@@ -463,6 +463,7 @@ export const screenGates = async ({
   ready,
   langs = ['en', 'th'],
   readyMs = READY_MS,
+  search = '',
 }) => {
   /** @type {string[]} */
   const problems = [];
@@ -470,7 +471,8 @@ export const screenGates = async ({
   const notes = [];
   /** @type {string[]} */
   const logged = [];
-  const route = (/** @type {string} */ lang) => `${url}/?lang=${lang}${screen === 'main' ? '' : `#/${screen}`}`;
+  const route = (/** @type {string} */ lang) =>
+    `${url}/?lang=${lang}${search}${screen === 'main' ? '' : `#/${screen}`}`;
   const open = async (/** @type {string} */ lang, /** @type {boolean} */ calm) => {
     const ctx = await browser.newContext({
       viewport: { width: 1440, height: 900 },

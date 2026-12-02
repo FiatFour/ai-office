@@ -1630,19 +1630,19 @@ const MUTANTS = [
   {
     name: 'factory-page-not-served',
     claim: '/f/<factory>/ serves the floor',
-    edits: [['server/assets.ts', '(?:f\\\\/[a-z0-9][a-z0-9-]*\\\\/?)?$', '$']],
+    edits: [['server/assets.ts', '(?:f\\/[a-z0-9][a-z0-9-]*\\/?)?$', '$']],
     tests: ['src/test/factory-view.test.ts'],
   },
   {
     name: 'factory-page-serves-below',
     claim: 'nothing below a factory address is the page',
-    edits: [['server/assets.ts', '[a-z0-9-]*\\\\/?)?$/;', '[a-z0-9-]*\\\\/?)?/;']],
+    edits: [['server/assets.ts', '[a-z0-9-]*\\/?)?$/;', '[a-z0-9-]*\\/?)?/;']],
     tests: ['src/test/factory-view.test.ts'],
   },
   {
     name: 'factory-path-anywhere',
     claim: 'only /f/<factory> names a factory',
-    edits: [['src/floor/factory.ts', '/^\\\\/f\\\\/(', '/\\\\/f\\\\/(']],
+    edits: [['src/floor/factory.ts', '/^\\/f\\/(', '/\\/f\\/(']],
     tests: ['src/test/factory-view.test.ts'],
   },
   {

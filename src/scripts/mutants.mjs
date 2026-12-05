@@ -1824,8 +1824,8 @@ const MUTANTS = [
     edits: [
       [
         'src/screens/worker/model.ts',
-        'export const workerHref = (search: string, worker: string): string => {\n  const query = new URLSearchParams(search);',
-        'export const workerHref = (search: string, worker: string): string => {\n  const query = new URLSearchParams();',
+        'tab: Tab | null = null): string => {\n  const query = new URLSearchParams(search);',
+        'tab: Tab | null = null): string => {\n  const query = new URLSearchParams();',
       ],
     ],
   },

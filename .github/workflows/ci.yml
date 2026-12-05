@@ -60,6 +60,14 @@ jobs:
         run: |
           pnpm test:bench-live
           if ($LASTEXITCODE -ne 0) { throw "the benchmark live tests failed" }
+      - name: Run the reviewer cage tests on a real docker cage
+        run: |
+          $report = Join-Path $env:RUNNER_TEMP 'review-head.json'
+          pnpm vitest run server/test/sandbox/review-head.test.ts --reporter=default --reporter=json "--outputFile.json=$report"
+          if ($LASTEXITCODE -ne 0) { throw "the reviewer cage tests failed" }
+          # The file skips itself without docker, and a skip exits 0.
+          $ran = Get-Content $report -Raw | ConvertFrom-Json
+          if ($ran.numPassedTests -eq 0 -or $ran.numPendingTests -ne 0) { throw "the reviewer cage tests were skipped" }
 
   contract:
     name: contract (${{ matrix.cell }})
@@ -250,8 +258,10 @@ jobs:
                 @('lint'), @('typecheck'),
                 @('vitest', 'run', '--exclude', 'server/test/sandbox/driver.test.ts', '--exclude', 'server/test/kill9.test.ts',
                   '--exclude', 'server/test/cli.test.ts', '--exclude', 'server/test/lockrace.test.ts', '--exclude', 'server/test/perf.test.ts',
+                  '--exclude', 'server/test/sandbox/review-head.test.ts',
                   '--exclude', 'bench/test/task-setup.test.ts', '--exclude', 'bench/test/closure.test.ts', '--exclude', 'bench/test/cage-mount.test.ts',
                   '--exclude', 'bench/test/arms.test.ts', '--exclude', 'bench/test/cli.test.ts',
+                  '--exclude', 'bench/test/factory.test.ts', '--exclude', 'bench/test/once.test.ts',
                   '--exclude', 'test/contract')
               )
               foreach ($step in $steps) {

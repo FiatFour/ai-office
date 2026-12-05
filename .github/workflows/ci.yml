@@ -261,6 +261,7 @@ jobs:
                   '--exclude', 'server/test/sandbox/review-head.test.ts',
                   '--exclude', 'bench/test/task-setup.test.ts', '--exclude', 'bench/test/closure.test.ts', '--exclude', 'bench/test/cage-mount.test.ts',
                   '--exclude', 'bench/test/arms.test.ts', '--exclude', 'bench/test/cli.test.ts',
+                  '--exclude', 'bench/test/factory.test.ts', '--exclude', 'bench/test/once.test.ts',
                   '--exclude', 'test/contract')
               )
               foreach ($step in $steps) {

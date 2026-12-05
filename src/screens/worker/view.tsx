@@ -133,7 +133,12 @@ export const TerminalTab = ({
         <span>{t('worker.terminal.where', { task: current.task })}</span>
         <code>/work</code>
       </div>
-      <TerminalPane key={`${current.cage}:${attempt}`} cage={current.cage} onStatus={onStatus} />
+      <TerminalPane
+        key={`${current.cage}:${attempt}`}
+        cage={current.cage}
+        onStatus={onStatus}
+        onLeave={() => document.getElementById('wk-tab-terminal')?.focus()}
+      />
       <StatusLine status={status} onReopen={onReopen} />
       <p className="wk-mute">{t('worker.terminal.warning')}</p>
     </>
@@ -240,7 +245,7 @@ const SiteLine = ({ site, onRun }: { site: SiteRow; onRun: (command: Command) =>
       <td>{site.tries}</td>
       <td>
         <span className={`wk-state ${site.state}`}>
-          {/* i18n-keys: worker.sandbox.blocked worker.sandbox.answered */}
+          {/* i18n-keys: worker.sandbox.blocked worker.sandbox.noItem */}
           {t(`worker.sandbox.${site.state}`)}
         </span>
       </td>

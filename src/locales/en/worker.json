@@ -44,7 +44,7 @@
     "doneWhenNone": "Not collected: HQ keeps the order's id and branch, not its text."
   },
   "sandbox": {
-    "intro": "Every website {{worker}} tried to reach and HQ refused. Blocked until you allow it.",
+    "intro": "Every website {{worker}} tried to reach and HQ refused. Allow opens the site for every worker, not only {{worker}}.",
     "none": "No website was refused for this worker.",
     "paused": "This worker is paused by the firewall.",
     "pausedLink": "Resume it in Action items.",
@@ -54,7 +54,7 @@
     "state": "Status",
     "actions": "Action",
     "blocked": "BLOCKED",
-    "answered": "ANSWERED",
+    "noItem": "NO OPEN ITEM",
     "op": { "allow": "Allow", "dismiss": "Dismiss", "resume": "Resume" }
   },
   "messages": {

@@ -225,7 +225,7 @@
 .wk-state.blocked {
   background: #ef5350;
 }
-.wk-state.answered {
+.wk-state.noItem {
   background: #66bb6a;
 }
 .wk-paused {

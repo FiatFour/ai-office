@@ -1797,11 +1797,11 @@ const MUTANTS = [
   },
   {
     name: 'worker-site-always-blocked',
-    claim: 'a site a person answered no longer offers Allow',
+    claim: 'a site with no open item offers no Allow',
     edits: [
       [
         'src/screens/worker/model.ts',
-        "      state: item === undefined ? 'answered' : 'blocked',",
+        "      state: item === undefined ? 'noItem' : 'blocked',",
         "      state: 'blocked',",
       ],
     ],
@@ -1809,7 +1809,7 @@ const MUTANTS = [
   {
     name: 'worker-allow-for-fronting-host',
     claim: 'a denial no Allow can fix offers no Allow',
-    edits: [['src/screens/worker/model.ts', '              allow: item.allow === true,', '              allow: true,']],
+    edits: [['src/screens/worker/model.ts', 'commandsOf(item)', 'commandsOf({ ...item, allow: true })']],
   },
   {
     name: 'worker-tries-not-summed',
@@ -1887,7 +1887,7 @@ const MUTANTS = [
       [
         'src/screens/worker/screen.tsx',
         'const run = async (command: Command): Promise<void> => setFailed(await send(command));',
-        'const run = async (command: Command): Promise<void> => setFailed(null);\n  void send;',
+        'const run = async (_command: Command): Promise<void> => setFailed(null);\n  void send;',
       ],
     ],
   },
@@ -1912,6 +1912,82 @@ const MUTANTS = [
         'src/screens/worker/worker.css',
         '  padding: 2px 8px;\n  color: #1f2328;\n  background: #9aa1ab;',
         '  padding: 2px 8px;\n  color: #9aa1ab;\n  background: #9aa1ab;',
+      ],
+    ],
+  },
+  {
+    name: 'worker-item-of-last-worker-only',
+    claim: 'a site stays blocked on the file of every worker it refused',
+    edits: [
+      [
+        'src/screens/worker/model.ts',
+        "ticket.kind === 'website' ? [",
+        "ticket.kind === 'website' && ticket.worker === name ? [",
+      ],
+    ],
+  },
+  {
+    name: 'worker-item-by-spelling',
+    claim: 'an item filed under another spelling of a site is still found',
+    edits: [
+      [
+        'src/screens/worker/model.ts',
+        '[[siteKey(ticket.host, ticket.port), ticket] as const]',
+        '[[ticket.site, ticket] as const]',
+      ],
+    ],
+  },
+  {
+    name: 'worker-sheet-digit-while-typing',
+    claim: 'a digit typed into a field switches no file',
+    tier: 'worker',
+    edits: [['src/screens/worker/screen.tsx', 'if (typing(event.target) || event.ctrlKey', 'if (event.ctrlKey']],
+  },
+  {
+    name: 'worker-failure-follows-switch',
+    claim: "one worker's refusal is not said on the next file",
+    tier: 'worker',
+    edits: [
+      ['src/screens/worker/screen.tsx', '<SandboxPanel key={file.name} file={file} />', '<SandboxPanel file={file} />'],
+    ],
+  },
+  {
+    name: 'worker-tab-click-not-in-address',
+    claim: 'a reload keeps the tab that was clicked',
+    tier: 'worker',
+    edits: [
+      [
+        'src/screens/worker/screen.tsx',
+        "    if (name !== null) history.replaceState(null, '', workerHref(location.search, name, next));\n",
+        '',
+      ],
+    ],
+  },
+  {
+    name: 'worker-key-drops-tab',
+    claim: 'a key switch keeps the tab in the address',
+    tier: 'worker',
+    edits: [
+      ['src/screens/worker/screen.tsx', 'workerHref(location.search, next, tab)', 'workerHref(location.search, next)'],
+    ],
+  },
+  {
+    name: 'worker-own-key-resets',
+    claim: "the open worker's own key leaves its live terminal alone",
+    tier: 'terminal',
+    edits: [
+      ['src/screens/worker/screen.tsx', 'if (next === null || next === name) return;', 'if (next === null) return;'],
+    ],
+  },
+  {
+    name: 'worker-terminal-traps-keyboard',
+    claim: 'Ctrl+Shift+Enter leaves the terminal of the worker file',
+    tier: 'terminal',
+    edits: [
+      [
+        'src/screens/worker/view.tsx',
+        "        onLeave={() => document.getElementById('wk-tab-terminal')?.focus()}\n",
+        '',
       ],
     ],
   },

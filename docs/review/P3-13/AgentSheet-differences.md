@@ -1,6 +1,6 @@
 # AgentSheet artboard versus the built screen
 
-The format is that of `docs/review/P1-3-canvas-differences.md`. `node src/e2e/terminal.mjs` checks this list against the inventories of both renders. The built screen is the worker file of a worker with a running cage, on its Terminal tab, in reduced motion. The Work order, Sandbox and Messages tabs have no artboard of their own beyond what the canvas draws on its default tab; their facts are checked in `node src/e2e/worker.mjs`.
+The format is that of `docs/review/P1-3-canvas-differences.md`. `node src/e2e/terminal.mjs` checks this list against the inventories of both renders. The built screen is the worker file of a worker with a running cage, on its Terminal tab, in reduced motion. The Work order, Sandbox and Messages tabs have no artboard of their own beyond what the canvas draws on its default tab; their facts are checked in `node src/e2e/worker.mjs`. On the Sandbox tab a refused site reads BLOCKED, with Allow and Dismiss, while HQ has an open item for that site, whichever worker the item names. Otherwise it reads NO OPEN ITEM: the snapshot does not say whether the site was allowed, dismissed or dropped.
 
 D01 | not-built | TOOL BELT | - | The tool belt of skills. HQ keeps no list of skills for a worker, so there is nothing true to show.
   covers: text:tool belt ;; text:next.js ;; text:clerk

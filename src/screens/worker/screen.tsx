@@ -4,9 +4,15 @@ import { floorView, panelOf, typing } from '../../floor/model.ts';
 import { useHq } from '../../floor/useHq.ts';
 import { type Command, send } from '../action-items/model.ts';
 import type { Status } from '../terminal/model.ts';
-import { fileOf, floorHref, type Tab, tabOf, workerForKey, workerHref, workerOf } from './model.ts';
+import { fileOf, floorHref, type Tab, tabOf, type WorkerFile, workerForKey, workerHref, workerOf } from './model.ts';
 import { MessagesTab, OrderTab, Portrait, SandboxTab, Stats, TabBar, TerminalTab } from './view.tsx';
 import './worker.css';
+
+const SandboxPanel = ({ file }: { file: WorkerFile }) => {
+  const [failed, setFailed] = useState<string | null>(null);
+  const run = async (command: Command): Promise<void> => setFailed(await send(command));
+  return <SandboxTab file={file} onRun={(command) => void run(command)} failed={failed} />;
+};
 
 const WorkerScreen = () => {
   const { t, i18n } = useTranslation();
@@ -16,7 +22,6 @@ const WorkerScreen = () => {
   const [picked, setPicked] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<Status>({ phase: 'connecting' });
-  const [failed, setFailed] = useState<string | null>(null);
   const view = useMemo(() => (snapshot === null ? null : floorView(snapshot)), [snapshot]);
   const names = useMemo(() => view?.workers.map((worker) => worker.name) ?? [], [view]);
   const file = snapshot === null || view === null || name === null ? null : fileOf(snapshot, name, view);
@@ -25,17 +30,21 @@ const WorkerScreen = () => {
     const onKey = (event: KeyboardEvent): void => {
       if (typing(event.target) || event.ctrlKey || event.metaKey || event.altKey) return;
       const next = workerForKey(event.key, names);
-      if (next === null) return;
+      // The open worker's own key must not reset its terminal, which stays mounted and would never report again.
+      if (next === null || next === name) return;
       setName(next);
       setPicked(null);
       setStatus({ phase: 'connecting' });
-      history.replaceState(null, '', workerHref(location.search, next));
+      history.replaceState(null, '', workerHref(location.search, next, tab));
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [names]);
+  }, [names, name, tab]);
 
-  const run = async (command: Command): Promise<void> => setFailed(await send(command));
+  const pickTab = (next: Tab): void => {
+    setTab(next);
+    if (name !== null) history.replaceState(null, '', workerHref(location.search, name, next));
+  };
   const counts = {
     terminal: file?.cages.length ?? 0,
     order: 0,
@@ -99,7 +108,7 @@ const WorkerScreen = () => {
             <Stats file={file} />
           </aside>
           <main className="panel wk-main" aria-label={t('worker.tabs.label')}>
-            <TabBar tab={tab} counts={counts} onPick={setTab} />
+            <TabBar tab={tab} counts={counts} onPick={pickTab} />
             <section id="wk-panel" role="tabpanel" aria-labelledby={`wk-tab-${tab}`} className="wk-panel">
               {tab === 'terminal' ? (
                 <TerminalTab
@@ -120,7 +129,8 @@ const WorkerScreen = () => {
               ) : tab === 'order' ? (
                 <OrderTab file={file} />
               ) : tab === 'sandbox' ? (
-                <SandboxTab file={file} onRun={(command) => void run(command)} failed={failed} />
+                // A new key per worker, so what HQ refused on one file is not said on the next.
+                <SandboxPanel key={file.name} file={file} />
               ) : (
                 <MessagesTab notes={file.notes} lang={i18n.language} />
               )}

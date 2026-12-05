@@ -8,7 +8,7 @@ import {
   type Stamp,
   type StationLabel,
 } from '../../floor/model.ts';
-import { type Command, commandsOf } from '../action-items/model.ts';
+import { type Command, commandsOf, ticketsOf } from '../action-items/model.ts';
 import { type Target, targetsOf } from '../terminal/model.ts';
 
 export const TABS = ['terminal', 'order', 'sandbox', 'messages'] as const;
@@ -17,10 +17,11 @@ export type Tab = (typeof TABS)[number];
 export const tabOf = (raw: string | null): Tab => TABS.find((tab) => tab === raw) ?? 'terminal';
 
 /** Where a worker's file opens. The floor and the file link to each other through these two. */
-export const workerHref = (search: string, worker: string): string => {
+export const workerHref = (search: string, worker: string, tab: Tab | null = null): string => {
   const query = new URLSearchParams(search);
   query.set('worker', worker);
-  query.delete('tab');
+  if (tab === null) query.delete('tab');
+  else query.set('tab', tab);
   return `?${query}#/worker`;
 };
 
@@ -43,8 +44,8 @@ export interface SiteRow {
   readonly host: string;
   readonly port: number;
   readonly tries: number;
-  /** `blocked` has an open item that Allow or Dismiss answers. `answered` is a site a person already dealt with. */
-  readonly state: 'blocked' | 'answered';
+  /** `blocked` has an open item that Allow or Dismiss answers. `noItem` has none, and the snapshot does not say why. */
+  readonly state: 'blocked' | 'noItem';
   readonly commands: readonly Command[];
 }
 
@@ -111,41 +112,29 @@ const orderOf = (state: State, mode: SnapshotLike['mode'], task: string): OrderV
   };
 };
 
+/** The proxy reports a host as it was asked for, so case and a trailing dot may differ from the name HQ files it under. */
+const siteKey = (host: string, port: number): string => `${host.toLowerCase().replace(/\.$/, '')}:${port}`;
+
 const sitesOf = (snapshot: SnapshotLike, name: string): readonly SiteRow[] => {
+  // HQ keeps one item per site, naming only the last worker it refused there, so an item is found by its site alone.
   const open = new Map(
-    (snapshot.actions ?? []).flatMap((action) =>
-      action.kind === 'website' && action.agent === name && action.site !== undefined
-        ? [[action.site, action] as const]
-        : [],
+    ticketsOf(snapshot).flatMap((ticket) =>
+      ticket.kind === 'website' ? [[siteKey(ticket.host, ticket.port), ticket] as const] : [],
     ),
   );
   const rows = new Map<string, SiteRow>();
   for (const denial of snapshot.denials ?? []) {
     if (denial.agent !== name) continue;
-    const site = `${denial.host}:${denial.port}`;
+    const site = siteKey(denial.host, denial.port);
     const item = open.get(site);
-    const row: SiteRow = {
+    rows.set(site, {
       site,
       host: denial.host,
       port: denial.port,
       tries: (rows.get(site)?.tries ?? 0) + denial.count,
-      state: item === undefined ? 'answered' : 'blocked',
-      commands:
-        item === undefined
-          ? []
-          : commandsOf({
-              key: `website:${site}`,
-              kind: 'website',
-              worker: name,
-              site,
-              host: denial.host,
-              port: denial.port,
-              count: item.count ?? denial.count,
-              allow: item.allow === true,
-              paused: (snapshot.paused ?? []).includes(name),
-            }),
-    };
-    rows.set(site, row);
+      state: item === undefined ? 'noItem' : 'blocked',
+      commands: item === undefined ? [] : commandsOf(item),
+    });
   }
   return [...rows.values()].sort((a, b) => b.tries - a.tries || a.site.localeCompare(b.site));
 };

@@ -178,6 +178,7 @@ describe('the keys and the links', () => {
     const href = workerHref('?lang=th&tab=sandbox', 'nova');
     expect(href).toBe('?lang=th&worker=nova#/worker');
     expect(workerOf(href.slice(0, href.indexOf('#')))).toBe('nova');
+    expect(workerHref('?lang=th&worker=nova', 'vega', 'order')).toBe('?lang=th&worker=vega&tab=order#/worker');
     expect(floorHref('?lang=th&worker=nova&tab=order')).toBe('?lang=th#/');
     expect(floorHref('?worker=nova')).toBe('#/');
   });
@@ -279,7 +280,7 @@ describe('the sandbox tab', () => {
     expect(fileFor(snapshot, 'vega').sites.map((site) => site.site)).toEqual(['b.example:443']);
   });
 
-  it('gives Allow and Dismiss to a blocked site and nothing to one that was answered', () => {
+  it('gives Allow and Dismiss to a blocked site and nothing to one with no open item', () => {
     const snapshot = snap(atCode, {
       denials: [denial('a.example', 'nova'), denial('b.example', 'nova', 4)],
       actions: [open('a.example', 'nova')],
@@ -287,7 +288,31 @@ describe('the sandbox tab', () => {
     const [first, second] = fileFor(snapshot, 'nova').sites;
     expect(second?.site).toBe('a.example:443');
     expect([second?.state, second?.commands.map((c) => c.op)]).toEqual(['blocked', ['allow', 'dismiss']]);
-    expect([first?.state, first?.commands]).toEqual(['answered', []]);
+    expect([first?.state, first?.commands]).toEqual(['noItem', []]);
+  });
+
+  it('keeps a site blocked for every worker it refused, though the one open item names only the last', () => {
+    const snapshot = snap(atCode, {
+      denials: [denial('shared.example', 'nova', 3), denial('shared.example', 'vega')],
+      actions: [open('shared.example', 'vega')],
+    });
+    for (const name of ['nova', 'vega']) {
+      const [row] = fileFor(snapshot, name).sites;
+      expect([name, row?.state, row?.commands.map((c) => c.op)]).toEqual([name, 'blocked', ['allow', 'dismiss']]);
+    }
+  });
+
+  it('finds the open item of a site HQ files under another spelling, and dismisses it by that name', () => {
+    const filed = '"10.0.0.7:443"';
+    const snapshot = snap(atCode, {
+      denials: [denial('10.0.0.7', 'nova'), denial('Dotted.example.', 'nova')],
+      actions: [{ ...open('10.0.0.7', 'nova', false), site: filed }, open('dotted.example', 'nova')],
+    });
+    const rows = fileFor(snapshot, 'nova').sites;
+    expect(rows.map((row) => row.state)).toEqual(['blocked', 'blocked']);
+    expect(rows.find((row) => row.host === '10.0.0.7')?.commands).toEqual([
+      { op: 'dismiss', path: '/api/actions/dismiss', body: { site: filed } },
+    ]);
   });
 
   it('offers no Allow for a denial that no Allow can fix', () => {

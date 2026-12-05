@@ -185,6 +185,8 @@ const lane = async (browser, expect, notes) => {
     const compare = await canvasCompare(browser, page, { inventory: {}, text: '' }, TERMINAL_SPEC);
 
     // The same terminal as the Terminal tab of the worker's file, then its gates and its artboard compare.
+    // A second worker, so a digit typed into the file's terminal has a file it could wrongly open.
+    await hq.post(human('add_worker', { worker: 'vega' }));
     const file = await ctx.newPage();
     await file.goto(`${hq.url}/?lang=en&worker=nova#/worker`);
     expect(await state(file, 'live'), 'the Terminal tab of the worker file did not connect');
@@ -194,6 +196,17 @@ const lane = async (browser, expect, notes) => {
       (await entering(nova.container)) === 2,
       `${await entering(nova.container)} processes after the second terminal`,
     );
+    await run(file, 'echo two-2');
+    expect(await shows(file, /two-2/), 'a digit typed in the terminal of the worker file did not reach the cage');
+    const shownWorker = () => file.getAttribute('.wk-body', 'data-worker');
+    expect((await shownWorker()) === 'nova', `typing 2 in the terminal opened the file of ${await shownWorker()}`);
+    await file.keyboard.press('Control+Shift+Enter');
+    const away = await file.evaluate(() => document.activeElement?.getAttribute('data-tab'));
+    expect(away === 'terminal', `Ctrl+Shift+Enter on the worker file left focus on ${away}`);
+    await file.keyboard.press('1');
+    await sleep(500);
+    expect(await state(file, 'live'), "the worker's own key dropped the state of its live terminal");
+    await file.click('.term-screen');
     await run(file, 'clear; echo gates');
     expect(await shows(file, /gates/), 'no output before the gates of the worker file');
     const fileVerdict = await screenGates({ browser, url: hq.url, screen: 'worker', search: '&worker=nova' });

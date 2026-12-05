@@ -86,6 +86,19 @@ export const runWorkerLane = async (browser) => {
     await page.keyboard.press('9');
     expect((await sheet(page)).worker === crew[1], 'key 9 changed the file with no ninth worker');
 
+    // A digit typed into a field is text. The terminal takes its keys through a textarea.
+    for (const tag of ['textarea', 'input']) {
+      await page.evaluate((name) => {
+        const field = document.body.appendChild(document.createElement(name));
+        field.id = 'typed';
+        field.focus();
+      }, tag);
+      await page.keyboard.press('1');
+      expect((await page.inputValue('#typed')) === '1', `the digit did not reach the ${tag}`);
+      expect((await sheet(page)).worker === crew[1], `typing 1 in a ${tag} switched the file`);
+      await page.evaluate(() => document.getElementById('typed')?.remove());
+    }
+
     await page.goto(`${factory.url}/?lang=en&worker=${crew[0]}#/worker`);
     await page.waitForSelector('.wk[data-phase="done"] .wk-body');
     expect((await page.$('[data-testid="worker-no-cage"]')) !== null, 'a worker with no cage was offered a terminal');
@@ -93,6 +106,11 @@ export const runWorkerLane = async (browser) => {
 
     await page.click('[data-tab="order"]');
     await page.waitForSelector('[data-testid="worker-order"]');
+    const clicked = (await sheet(page)).url;
+    expect(clicked === `?lang=en&worker=${crew[0]}&tab=order#/worker`, `after a tab click the address is ${clicked}`);
+    await page.reload();
+    await page.waitForSelector('.wk[data-phase="done"] .wk-body');
+    expect((await page.$('[data-testid="worker-order"]')) !== null, 'a reload lost the open tab');
     const orderText = await page.textContent('[data-testid="worker-order"]');
     expect(
       (orderText ?? '').includes(`aw/${TASK}`) && (orderText ?? '').includes('#1'),
@@ -111,10 +129,45 @@ export const runWorkerLane = async (browser) => {
     await shot('sandbox-blocked');
     const before = writes.length;
     await page.click('[data-site="example.org:443"] [data-op="allow"]');
-    await page.waitForSelector('[data-site="example.org:443"][data-state="answered"]');
+    await page.waitForSelector('[data-site="example.org:443"][data-state="noItem"]');
     expect(writes.slice(before).join() === 'POST /api/actions/allow', `Allow sent ${writes.slice(before)}`);
-    expect((await page.$('[data-site="example.org:443"] [data-op]')) === null, 'an answered site still has buttons');
-    await shot('sandbox-answered');
+    expect(
+      (await page.$('[data-site="example.org:443"] [data-op]')) === null,
+      'a site with no open item still has buttons',
+    );
+    await shot('sandbox-no-item');
+
+    // HQ keeps one item per site, naming the last worker it refused there. Both files must still show it as open.
+    for (let n = 0; n < 3; n += 1) await factory.tell('deny shared.example');
+    await factory.tell('deny shared.example not-allowlisted vega');
+    await factory.tell('deny marker.example');
+    await page.waitForSelector('[data-site="marker.example:443"]');
+    const shared = () =>
+      page.$eval('[data-site="shared.example:443"]', (row) =>
+        [
+          row.getAttribute('data-state'),
+          ...[...row.querySelectorAll('[data-op]')].map((b) => b.getAttribute('data-op')),
+        ].join(),
+      );
+    expect((await shared()) === 'blocked,allow,dismiss', `${crew[0]}, refused first, reads ${await shared()}`);
+
+    const refuse = '**/api/actions/dismiss';
+    await page.route(refuse, (route) => route.fulfill({ status: 400, json: { error: 'not today' } }));
+    await page.click('[data-site="shared.example:443"] [data-op="dismiss"]');
+    await page.waitForSelector('.wk-panel [role="alert"]');
+    await page.keyboard.press('2');
+    await page.waitForFunction(
+      (name) => document.querySelector('.wk-body')?.getAttribute('data-worker') === name,
+      crew[1],
+    );
+    expect((await page.$('.wk-panel [role="alert"]')) === null, "one worker's refusal is shown on the next file");
+    const switched = (await sheet(page)).url;
+    expect(
+      switched === `?lang=en&worker=${crew[1]}&tab=sandbox#/worker`,
+      `after a key switch the address is ${switched}`,
+    );
+    expect((await shared()) === 'blocked,allow,dismiss', `${crew[1]}, refused last, reads ${await shared()}`);
+    await page.unroute(refuse);
 
     await page.click('[data-tab="messages"]');
     await page.waitForSelector('.wk-notes, [data-testid="worker-no-notes"]');
@@ -141,7 +194,7 @@ export const runWorkerLane = async (browser) => {
     }
 
     const posts = writes.filter((write) => write !== 'POST /api/actions/allow');
-    expect(posts.length === 0, `the screen wrote ${posts}`);
+    expect(posts.join() === 'POST /api/actions/dismiss', `besides Allow the screen wrote ${posts}`);
     await ctx.close();
   } finally {
     await factory.stop();
@@ -150,7 +203,7 @@ export const runWorkerLane = async (browser) => {
     ok: problems.length === 0,
     note:
       problems.length === 0
-        ? `key 1 and key 2 opened the first and second worker of a live run, both files put ${TASK} where the floor draws it, the order, sandbox (refused site, then Allow answered it) and messages tabs read the host's facts, a worker with no cage got no terminal. Screenshots in ${OUT}`
+        ? `key 1 and key 2 opened the first and second worker of a live run, both files put ${TASK} where the floor draws it, the order, sandbox (refused site, then Allow closed its item; a site two workers were refused stays blocked on both files) and messages tabs read the host's facts, a worker with no cage got no terminal. Screenshots in ${OUT}`
         : problems.join('; '),
   };
 };

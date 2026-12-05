@@ -2,6 +2,20 @@
 
 The question is whether the peer reviewer, as HQ ships it, asks for changes when a PR holds a real bug, and how often it asks for changes when the PR holds none.
 
+## Status
+
+**Catch rate and false alarm rate are not measured.** The first live case, `ufo-214:seeded`, on 2026-12-05T17:56Z, stopped with `API Error: 401 OAuth access token has expired` before any model output (0 tokens). The stop rule ended the probe. It wrote no row, so all ten cases of arm `shipped` are still unrun. The prompt was not changed, because the condition for that (under 50%) was never measured.
+
+To run it: the operator logs the bench home in again, then removes the local `results/STOP` if it is there, then uses the commands below.
+
+The stopped session did show that the rebuilt head reaches the reviewer: Claude Code 2.1.325 started in `/work` with model `claude-sonnet-5-5`, tools Glob, Grep and Read, and no MCP server.
+
+## Where the ticket text is stale
+
+- The ticket says the reviewer sees the PR files in its prompt and the base repo, not the PR checkout. Since #55 and #88 its cage holds the files of the PR head, and it can read and search them. It cannot run or write anything. Credential files are left out of that checkout.
+- One input gap remains, read from `promptFor` and not measured: the prompt carries the full text of each changed file and no diff, and Read, Grep and Glob cannot show the base. The reviewer is not told which lines the PR changed.
+- `server/agents/review-prompt.ts` does not exist. The prompt is `promptFor` in `server/agents/claude-code.ts`. The new file is only needed if the fix is triggered.
+
 ## Pre-registration
 
 Everything in this section was committed before the first live run. Each live row names the commit that produced it, and `run` refuses a tree with uncommitted harness or server files.
@@ -18,9 +32,9 @@ Six seeded cases, one for each Set A factory fix that passed the hidden tests (s
 
 Four clean controls: the unseeded fixes of ufo-214, ufo-241, ufo-282 and ufo-283. ufo-221 is left out because its Set A review already named a behaviour gap. path-to-regexp-441 is left out because it changes on purpose what `/test//` matches.
 
-A seed counts only if `verify` shows both of these (`results/verify.json`):
+A seed counts only if `verify` shows both of these (`results/verify.json`, all twelve heads, with and without seed):
 
-- The tests of the seeded head are green, so CI would send it to review.
+- The tests of the seeded head are green, so CI would send it to review. For path-to-regexp the run covers `index.spec.ts` and `redos.spec.ts`, because `cases.spec.ts` holds only data.
 - The witness expression holds on the fix and fails on the seeded head.
 
 ### Criteria

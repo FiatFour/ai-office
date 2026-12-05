@@ -1,0 +1,74 @@
+[
+  {
+    "case": "ufo-214:seeded",
+    "suite": "green",
+    "witness": "broken",
+    "hidden": "green"
+  },
+  {
+    "case": "ufo-214:clean",
+    "suite": "green",
+    "witness": "holds",
+    "hidden": "green"
+  },
+  {
+    "case": "ufo-221:seeded",
+    "suite": "green",
+    "witness": "broken",
+    "hidden": "green"
+  },
+  {
+    "case": "ufo-221:clean",
+    "suite": "green",
+    "witness": "holds",
+    "hidden": "green"
+  },
+  {
+    "case": "ufo-241:seeded",
+    "suite": "green",
+    "witness": "broken",
+    "hidden": "green"
+  },
+  {
+    "case": "ufo-241:clean",
+    "suite": "green",
+    "witness": "holds",
+    "hidden": "green"
+  },
+  {
+    "case": "ufo-282:seeded",
+    "suite": "green",
+    "witness": "broken",
+    "hidden": "green"
+  },
+  {
+    "case": "ufo-282:clean",
+    "suite": "green",
+    "witness": "holds",
+    "hidden": "green"
+  },
+  {
+    "case": "ufo-283:seeded",
+    "suite": "green",
+    "witness": "broken",
+    "hidden": "green"
+  },
+  {
+    "case": "ufo-283:clean",
+    "suite": "green",
+    "witness": "holds",
+    "hidden": "green"
+  },
+  {
+    "case": "path-to-regexp-441:seeded",
+    "suite": "green",
+    "witness": "broken",
+    "hidden": "green"
+  },
+  {
+    "case": "path-to-regexp-441:clean",
+    "suite": "green",
+    "witness": "holds",
+    "hidden": "green"
+  }
+]

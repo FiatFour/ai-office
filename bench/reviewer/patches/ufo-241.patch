@@ -1,0 +1,27 @@
+diff --git a/src/utils.ts b/src/utils.ts
+index ae60d2beb25399410e57dea7cab6cdf887cc8847..ba2d77cf747f16f0c3564f9deedbf8244b68e07a 100644
+--- a/src/utils.ts
++++ b/src/utils.ts
+@@ -458,6 +458,10 @@ export function withoutProtocol(input: string): string {
+ export function withProtocol(input: string, protocol: string): string {
+   const match = input.match(PROTOCOL_REGEX);
+   if (!match) {
++    // Protocol-relative input (`//example.com`): avoid doubling the slashes
++    if (protocol.endsWith("//") && input.startsWith("//")) {
++      return protocol + input.slice(2);
++    }
+     return protocol + input;
+   }
+   return protocol + input.slice(match[0].length);
+diff --git a/test/utilities.test.ts b/test/utilities.test.ts
+index c7fd0571f0b697f330dd485891ee9135ed0c20f3..05c1318a125c4e9723bb94ecb3ef83132c7a1c16 100644
+--- a/test/utilities.test.ts
++++ b/test/utilities.test.ts
+@@ -203,6 +203,7 @@ describe("withProtocol", () => {
+       protocol: "https://",
+       out: "https:///home/user",
+     },
++    { input: "//example.com", protocol: "ftp://", out: "ftp://example.com" },
+     { input: "tel:1234567890", protocol: "skype:", out: "skype:1234567890" },
+     {
+       input: "tel://+1234567890",

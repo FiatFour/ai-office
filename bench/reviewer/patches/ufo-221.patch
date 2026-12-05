@@ -1,0 +1,53 @@
+diff --git a/src/utils.ts b/src/utils.ts
+index fafa927d0be16449497997a55d1dbe251c89acd6..a4a25b81daf57a82a8d85069296255e70fe72548 100644
+--- a/src/utils.ts
++++ b/src/utils.ts
+@@ -13,6 +13,7 @@ const PROTOCOL_REGEX = /^[\s\w\0+.-]{2,}:([/\\]{2})?/;
+ const PROTOCOL_RELATIVE_REGEX = /^([/\\]\s*){2,}[^/\\]/;
+ const PROTOCOL_SCRIPT_RE = /^[\s\0]*(blob|data|javascript|vbscript):$/i;
+ const TRAILING_SLASH_RE = /\/$|\/\?|\/#/;
++const JOIN_ORIGIN_RE = /^[a-z][\w+.-]*:\/\/[^/]*/i;
+ const JOIN_LEADING_SLASH_RE = /^\.?\//;
+ 
+ /**
+@@ -347,6 +348,17 @@ export function joinURL(base: string, ...input: string[]): string {
+ export function joinRelativeURL(..._input: string[]): string {
+   const input = _input.filter(Boolean);
+ 
++  // Preserve protocol and host (e.g. `https://example.com`) of the first input
++  const origin = input[0]?.match(JOIN_ORIGIN_RE)?.[0];
++  if (origin) {
++    const rest = joinRelativeURL(
++      input[0].slice(origin.length),
++      ...input.slice(1)
++    );
++    const path = rest.replace(/^(\.{1,2}\/)+/, "");
++    return origin + (path && !path.startsWith("/") ? "/" : "") + path;
++  }
++
+   const segments: string[] = [];
+ 
+   let segmentsDepth = 0;
+diff --git a/test/join.test.ts b/test/join.test.ts
+index f5ae57db2633e0c4c6d810e292a2dd6ad7feb6da..11693771793a917b57593ee9fbea826d44c01480 100644
+--- a/test/join.test.ts
++++ b/test/join.test.ts
+@@ -42,6 +42,18 @@ describe("joinRelativeURL", () => {
+     { input: ["../a", "../../../b"], out: "../../b" },
+     { input: ["../a", "../../../../b"], out: "../../../b" },
+     { input: ["../a/", "../b"], out: "b" },
++    // Protocols
++    { input: ["https://example.com", "_cdn"], out: "https://example.com/_cdn" },
++    {
++      input: ["https://example.com/", "/a", "./b/"],
++      out: "https://example.com/a/b/",
++    },
++    {
++      input: ["https://example.com/a/b", "../c"],
++      out: "https://example.com/a/c",
++    },
++    { input: ["https://example.com"], out: "https://example.com" },
++    { input: ["file:///a", "b"], out: "file:///a/b" },
+   ];
+ 
+   for (const t of relativeTests) {

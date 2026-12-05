@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { workerForKey, workerHref } from '../screens/worker/model.ts';
 import { Drawer } from './Drawer.tsx';
 import { ModeChip } from './ModeChip.tsx';
-import { floorView, type Mood, PANEL, panelOf, type WorkerView } from './model.ts';
+import { floorView, type Mood, PANEL, panelOf, typing, type WorkerView } from './model.ts';
 import { Scene } from './Scene.tsx';
 import { ScreenHost } from './ScreenHost.tsx';
 import { ROUTES, routeFromHash } from './screens.ts';
@@ -14,9 +15,6 @@ const MOOD_CHIP: Record<Mood, { bg: string; fg: string }> = {
   qc: { bg: '#ffca28', fg: '#15181c' },
   break: { bg: '#9aa1ab', fg: '#15181c' },
 };
-
-const typing = (target: EventTarget | null): boolean =>
-  target instanceof HTMLElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName);
 
 const MoodChip = ({ mood }: { mood: Mood }) => {
   const { t } = useTranslation();
@@ -52,6 +50,9 @@ const Card = ({ worker, onClose }: { worker: WorkerView; onClose: () => void }) 
       </dl>
       {/* i18n-keys: floor.worker.says.working floor.worker.says.needs floor.worker.says.qc floor.worker.says.break */}
       <p className="say">{t(`floor.worker.says.${worker.mood}`)}</p>
+      <a className="btn small" data-testid="worker-open" href={workerHref(location.search, worker.name)}>
+        {t('floor.worker.open')}
+      </a>
     </section>
   );
 };
@@ -71,9 +72,9 @@ const Floor = () => {
       if (typing(event.target) || event.ctrlKey || event.metaKey || event.altKey) return;
       if (event.key === 'Escape') setDrawer(null);
       else if (event.key === 'd' || event.key === 'D') setDrawer((open) => (open === 'debug' ? null : 'debug'));
-      else if (/^[1-9]$/.test(event.key)) {
-        const name = names[Number(event.key) - 1];
-        if (name !== undefined) setSelected(name);
+      else {
+        const name = workerForKey(event.key, names);
+        if (name !== null) location.assign(workerHref(location.search, name));
       }
     };
     window.addEventListener('keydown', onKey);

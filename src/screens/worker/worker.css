@@ -1,0 +1,261 @@
+.wk {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 16px;
+}
+.wk-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.wk-head .btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  text-decoration: none;
+  color: var(--cream);
+}
+.wk-title {
+  font-size: 11px;
+  color: var(--mute);
+}
+.wk-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-start;
+}
+.wk-side {
+  flex: 1 1 320px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.wk-main {
+  flex: 999 1 620px;
+  min-width: 0;
+  padding: 0;
+}
+.wk-profile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 16px;
+}
+.wk-profile h1 {
+  margin: 0;
+  font-size: 20px;
+  color: var(--yellow);
+}
+.wk-portrait {
+  width: 100%;
+  height: 190px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #d6d0bf;
+  background-image:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.14) 0 2px, transparent 2px 40px),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.14) 0 2px, transparent 2px 40px);
+  border: 3px solid var(--ink);
+}
+.wk-portrait svg {
+  animation: wk-bob 1.2s steps(2) infinite;
+}
+@keyframes wk-bob {
+  0% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wk-portrait svg {
+    animation: none;
+  }
+}
+.wk-chiprow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.wk-chip {
+  font-size: 13px;
+  font-weight: 700;
+  padding: 2px 8px;
+  color: #1f2328;
+  background: #9aa1ab;
+}
+.wk-chip[data-mood="working"] {
+  background: #42a5f5;
+}
+.wk-chip[data-mood="needs"] {
+  background: #ef5350;
+}
+.wk-chip[data-mood="qc"],
+.wk-chip.station {
+  background: #ffca28;
+}
+.wk-chip.stamp {
+  background: #66bb6a;
+}
+.wk-task {
+  margin: 0;
+  font-family: "VT323", monospace;
+  font-size: 20px;
+}
+.wk-mute {
+  margin: 0;
+  font-size: 12px;
+  color: var(--mute);
+}
+.wk-stats {
+  padding: 14px;
+}
+.wk-stats h2 {
+  margin: 0 0 8px;
+  font-size: 11px;
+}
+.wk-stats dl {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+}
+.wk-stats dd {
+  margin: 0 0 10px;
+  color: var(--mute);
+  font-size: 13px;
+}
+.wk-order dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 14px;
+  margin: 0;
+}
+.wk-order dd {
+  margin: 0;
+  color: var(--mute);
+}
+.wk-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 12px 12px 0;
+  border-bottom: 4px solid var(--ink);
+}
+.wk-tabs .btn {
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 16px;
+  border-bottom: 0;
+}
+.wk-panel {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.wk-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  list-style: none;
+}
+.wk-chips .btn {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+.wk-where {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--mute);
+}
+.wk-where code,
+.wk-sites code,
+.wk-order code {
+  font-family: "VT323", monospace;
+  font-size: 18px;
+}
+.wk-order h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.wk-order h4 {
+  margin: 14px 0 4px;
+}
+.wk-sites {
+  width: 100%;
+  border-collapse: collapse;
+}
+.wk-sites th {
+  text-align: left;
+  color: var(--mute);
+  font-size: 14px;
+  padding: 8px;
+  border-bottom: 3px solid var(--ink);
+}
+.wk-sites td {
+  padding: 8px;
+  border-bottom: 2px solid #23272d;
+}
+.wk-state {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 1px 6px;
+  color: #1f2328;
+}
+.wk-state.blocked {
+  background: #ef5350;
+}
+.wk-state.noItem {
+  background: #9aa1ab;
+}
+.wk-paused {
+  margin: 0;
+  padding: 6px 8px;
+  background: #3a2a2e;
+  border: 2px solid #ef5350;
+}
+.wk-notes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.wk-notes li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 70%;
+  padding: 10px 12px;
+  background: #42a5f5;
+  color: #1f2328;
+  border: 3px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+.wk-notes li[data-kind="review"] {
+  background: #ff9f43;
+}
+.wk-notes .pixel {
+  font-size: 9px;
+}

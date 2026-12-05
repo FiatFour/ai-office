@@ -28,7 +28,7 @@ const SET_VIEW = 'src/screens/settings/view.tsx';
 const AI_MODEL = 'src/screens/action-items/model.ts';
 const AI_VIEW = 'src/screens/action-items/view.tsx';
 
-/** @type {Array<{ name: string, claim: string, tier?: 'e2e' | 'lane9' | 'gates' | 'interrupt' | 'preflight' | 'prs' | 'settings' | 'brief' | 'actions' | 'terminal', edits: Array<[file: string, find: string, replace: string]>, copies?: Array<[to: string, from: string]> }>} */
+/** @type {Array<{ name: string, claim: string, tier?: 'e2e' | 'lane9' | 'gates' | 'interrupt' | 'preflight' | 'prs' | 'settings' | 'brief' | 'actions' | 'terminal' | 'worker', edits: Array<[file: string, find: string, replace: string]>, copies?: Array<[to: string, from: string]> }>} */
 const MUTANTS = [
   {
     name: 'belt-is-code',
@@ -1763,6 +1763,234 @@ const MUTANTS = [
       ],
     ],
   },
+  {
+    name: 'worker-file-station-merge-is-qc',
+    claim: 'the file shows the station the floor draws the box at',
+    edits: [
+      [
+        'src/screens/worker/model.ts',
+        '    station: worker.station,\n',
+        "    station: worker.station === 'MERGE' ? 'QC' : worker.station,\n",
+      ],
+    ],
+  },
+  {
+    name: 'worker-key-off-by-one',
+    claim: 'key n opens the nth worker of the crew list',
+    edits: [['src/screens/worker/model.ts', 'names[Number(key) - 1]', 'names[Number(key)]']],
+  },
+  {
+    name: 'worker-cages-of-everyone',
+    claim: 'the terminal tab offers only the cages of this worker',
+    edits: [
+      [
+        'src/screens/worker/model.ts',
+        'targetsOf(snapshot.cages ?? []).filter((target) => target.worker === name)',
+        'targetsOf(snapshot.cages ?? [])',
+      ],
+    ],
+  },
+  {
+    name: 'worker-sites-of-everyone',
+    claim: 'the sandbox tab lists only what this worker tried',
+    edits: [['src/screens/worker/model.ts', '    if (denial.agent !== name) continue;\n', '']],
+  },
+  {
+    name: 'worker-site-always-blocked',
+    claim: 'a site with no open item offers no Allow',
+    edits: [
+      [
+        'src/screens/worker/model.ts',
+        "      state: item === undefined ? 'noItem' : 'blocked',",
+        "      state: 'blocked',",
+      ],
+    ],
+  },
+  {
+    name: 'worker-allow-for-fronting-host',
+    claim: 'a denial no Allow can fix offers no Allow',
+    edits: [['src/screens/worker/model.ts', 'commandsOf(item)', 'commandsOf({ ...item, allow: true })']],
+  },
+  {
+    name: 'worker-tries-not-summed',
+    claim: 'the tries of a site add up',
+    edits: [
+      ['src/screens/worker/model.ts', 'tries: (rows.get(site)?.tries ?? 0) + denial.count,', 'tries: denial.count,'],
+    ],
+  },
+  {
+    name: 'worker-href-forgets-lang',
+    claim: 'the file keeps the language of the page',
+    edits: [
+      [
+        'src/screens/worker/model.ts',
+        'tab: Tab | null = null): string => {\n  const query = new URLSearchParams(search);',
+        'tab: Tab | null = null): string => {\n  const query = new URLSearchParams();',
+      ],
+    ],
+  },
+  {
+    name: 'worker-energy-invented',
+    claim: 'the page draws no energy it did not read',
+    edits: [['src/screens/worker/view.tsx', "{t('worker.stats.energyNone')}", '62%']],
+  },
+  {
+    name: 'worker-tab-not-marked',
+    claim: 'the open tab is marked selected',
+    edits: [['src/screens/worker/view.tsx', 'aria-selected={one === tab}', 'aria-selected={true}']],
+  },
+  {
+    name: 'worker-terminal-without-cage',
+    claim: 'a worker with no cage gets no terminal',
+    edits: [
+      [
+        'src/screens/worker/view.tsx',
+        'file.cages.find((cage) => cage.cage === picked) ?? file.cages[0] ?? null',
+        "file.cages.find((cage) => cage.cage === picked) ?? file.cages[0] ?? { cage: 'none', worker: file.name, task: '' }",
+      ],
+    ],
+  },
+  {
+    name: 'worker-th-key-missing',
+    claim: 'every key of the worker file exists in Thai',
+    edits: [['src/locales/th/worker.json', '    "tokensNone": "ไม่ได้เก็บ: ยังไม่มีการอ่านการใช้งานของใบงานนี้",\n', '']],
+  },
+  {
+    name: 'worker-key-only-selects',
+    claim: 'key 1 opens the file of the first worker',
+    tier: 'worker',
+    edits: [
+      [
+        'src/floor/App.tsx',
+        'if (name !== null) location.assign(workerHref(location.search, name));',
+        'if (name !== null) setSelected(name);',
+      ],
+    ],
+  },
+  {
+    name: 'worker-sheet-key-ignored',
+    claim: 'a key on the file switches to that worker',
+    tier: 'worker',
+    edits: [['src/screens/worker/screen.tsx', '      setName(next);\n', '']],
+  },
+  {
+    name: 'worker-sheet-not-live',
+    claim: 'the file follows what HQ pushes',
+    tier: 'worker',
+    edits: [['src/screens/worker/screen.tsx', '[snapshot]);\n  const names', '[]);\n  const names']],
+  },
+  {
+    name: 'worker-allow-sends-nothing',
+    claim: 'Allow answers the blocked site',
+    tier: 'worker',
+    edits: [
+      [
+        'src/screens/worker/screen.tsx',
+        'const run = async (command: Command): Promise<void> => setFailed(await send(command));',
+        'const run = async (_command: Command): Promise<void> => setFailed(null);\n  void send;',
+      ],
+    ],
+  },
+  {
+    name: 'worker-portrait-moves-when-calm',
+    claim: 'reduced motion holds the portrait still',
+    tier: 'worker',
+    edits: [
+      [
+        'src/screens/worker/worker.css',
+        '@media (prefers-reduced-motion: reduce) {\n  .wk-portrait svg {\n    animation: none;\n  }\n}\n',
+        '',
+      ],
+    ],
+  },
+  {
+    name: 'worker-chip-unreadable',
+    claim: 'the chips on the file keep 4.5 to 1 contrast',
+    tier: 'worker',
+    edits: [
+      [
+        'src/screens/worker/worker.css',
+        '  padding: 2px 8px;\n  color: #1f2328;\n  background: #9aa1ab;',
+        '  padding: 2px 8px;\n  color: #9aa1ab;\n  background: #9aa1ab;',
+      ],
+    ],
+  },
+  {
+    name: 'worker-item-of-last-worker-only',
+    claim: 'a site stays blocked on the file of every worker it refused',
+    edits: [
+      [
+        'src/screens/worker/model.ts',
+        "ticket.kind === 'website' ? [",
+        "ticket.kind === 'website' && ticket.worker === name ? [",
+      ],
+    ],
+  },
+  {
+    name: 'worker-item-by-spelling',
+    claim: 'an item filed under another spelling of a site is still found',
+    edits: [
+      [
+        'src/screens/worker/model.ts',
+        '[[siteKey(ticket.host, ticket.port), ticket] as const]',
+        '[[ticket.site, ticket] as const]',
+      ],
+    ],
+  },
+  {
+    name: 'worker-sheet-digit-while-typing',
+    claim: 'a digit typed into a field switches no file',
+    tier: 'worker',
+    edits: [['src/screens/worker/screen.tsx', 'if (typing(event.target) || event.ctrlKey', 'if (event.ctrlKey']],
+  },
+  {
+    name: 'worker-failure-follows-switch',
+    claim: "one worker's refusal is not said on the next file",
+    tier: 'worker',
+    edits: [
+      ['src/screens/worker/screen.tsx', '<SandboxPanel key={file.name} file={file} />', '<SandboxPanel file={file} />'],
+    ],
+  },
+  {
+    name: 'worker-tab-click-not-in-address',
+    claim: 'a reload keeps the tab that was clicked',
+    tier: 'worker',
+    edits: [
+      [
+        'src/screens/worker/screen.tsx',
+        "    if (name !== null) history.replaceState(null, '', workerHref(location.search, name, next));\n",
+        '',
+      ],
+    ],
+  },
+  {
+    name: 'worker-key-drops-tab',
+    claim: 'a key switch keeps the tab in the address',
+    tier: 'worker',
+    edits: [
+      ['src/screens/worker/screen.tsx', 'workerHref(location.search, next, tab)', 'workerHref(location.search, next)'],
+    ],
+  },
+  {
+    name: 'worker-own-key-resets',
+    claim: "the open worker's own key leaves its live terminal alone",
+    tier: 'terminal',
+    edits: [
+      ['src/screens/worker/screen.tsx', 'if (next === null || next === name) return;', 'if (next === null) return;'],
+    ],
+  },
+  {
+    name: 'worker-terminal-traps-keyboard',
+    claim: 'Ctrl+Shift+Enter leaves the terminal of the worker file',
+    tier: 'terminal',
+    edits: [
+      [
+        'src/screens/worker/view.tsx',
+        "        onLeave={() => document.getElementById('wk-tab-terminal')?.focus()}\n",
+        '',
+      ],
+    ],
+  },
 ];
 
 const only = process.argv.slice(2);
@@ -1860,6 +2088,16 @@ const terminal = async () => {
   // The artboard compare has its own line, so only the lane's verdict counts.
   if (result.stdout.includes('PASS terminal lane')) return null;
   return (result.stdout.match(/FAIL terminal lane[^\n]{0,160}/) ?? ['terminal lane crashed'])[0];
+};
+const worker = async () => {
+  const built = await build();
+  if (built.status !== 0) return 'build failed';
+  const result = await run('node', ['src/e2e/worker.mjs'], 300_000, {
+    ...process.env,
+    OUT: join(process.env.TMPDIR ?? '/tmp', 'mutant-worker'),
+  });
+  if (result.stdout.includes('PASS worker lane')) return null;
+  return (result.stdout.match(/FAIL worker lane[^\n]{0,160}/) ?? ['worker lane crashed'])[0];
 };
 const actions = async () => {
   const built = await build();
@@ -1970,6 +2208,7 @@ for (const mutant of MUTANTS) {
       if (how === null && mutant.tier === 'brief') how = await brief();
       if (how === null && mutant.tier === 'actions') how = await actions();
       if (how === null && mutant.tier === 'terminal') how = await terminal();
+      if (how === null && mutant.tier === 'worker') how = await worker();
     }
     if (how === null) bad += 1;
     log(
@@ -1986,7 +2225,7 @@ for (const mutant of MUTANTS) {
       } else writeFileSync(path, bytes);
     }
     if (
-      ['e2e', 'preflight', 'prs', 'brief', 'settings', 'actions', 'terminal'].includes(mutant.tier ?? '') ||
+      ['e2e', 'preflight', 'prs', 'brief', 'settings', 'actions', 'terminal', 'worker'].includes(mutant.tier ?? '') ||
       mutant.edits.some(([file]) => file.endsWith('.css'))
     )
       await build();

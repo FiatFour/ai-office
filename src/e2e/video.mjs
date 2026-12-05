@@ -18,7 +18,7 @@ try {
   await page.waitForSelector('[data-testid=rev]');
   await page.waitForFunction(() => document.body.textContent.includes('SHIPPED'), null, { timeout: 60_000 });
   await sleep(2500);
-  await page.keyboard.press('1');
+  await page.click('.crew-row');
   await sleep(1500);
   await page.click('[data-testid=open-actions]');
   await sleep(2000);

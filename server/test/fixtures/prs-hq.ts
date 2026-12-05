@@ -68,14 +68,13 @@ const hq = await startHq({
 });
 
 createInterface({ input: process.stdin }).on('line', (line) => {
-  const [command, argument, reason = 'not-allowlisted'] = line.split(' ');
+  const [command, argument, reason = 'not-allowlisted', agent = 'nova'] = line.split(' ');
   if (command === 'release') release();
   if (command === 'merge') fake.mergeByHuman(Number(argument));
   // A check that turns red on the head of a branch, as a late CI job would.
   if (command === 'red') fake.setStatus(fake.refs.get(argument ?? '') ?? '', 'late', 'failure');
-  // One denial of `<host>:443` by the author, as the egress proxy reports it.
-  if (command === 'deny')
-    deny({ host: argument ?? '', port: 443, agent: 'nova', reason, at: new Date().toISOString() });
+  // One denial of `<host>:443`, by the author unless a worker is named, as the egress proxy reports it.
+  if (command === 'deny') deny({ host: argument ?? '', port: 443, agent, reason, at: new Date().toISOString() });
   const reply =
     command === 'calls'
       ? fake.calls.map(({ method, path }) => `${method} ${path}`)

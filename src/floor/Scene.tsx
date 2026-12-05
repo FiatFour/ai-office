@@ -3,9 +3,9 @@ import { boxPosition, cagePosition, MAX_WORKERS, percent, STATION_X, workerPosit
 import type { BoxView, FloorView, Mood, WorkerView } from './model.ts';
 import { STATIONS } from './model.ts';
 
-const SHIRTS = ['#5ab0ff', '#2fbf71', '#ff9f43', '#b06cff', '#d97757', '#78909c'];
-const HAIR = ['#1b1730', '#4a2f27', '#e2557a', '#6d4c41', '#9b9b9b', '#4a2f27'];
-const SKIN = ['#c68642', '#e0a878', '#f2c79b', '#e0a878', '#f2c79b', '#c68642'];
+export const SHIRTS = ['#5ab0ff', '#2fbf71', '#ff9f43', '#b06cff', '#d97757', '#78909c'];
+export const HAIR = ['#1b1730', '#4a2f27', '#e2557a', '#6d4c41', '#9b9b9b', '#4a2f27'];
+export const SKIN = ['#c68642', '#e0a878', '#f2c79b', '#e0a878', '#f2c79b', '#c68642'];
 const STAMP_COLOR = { SHIPPED: '#66bb6a', SCRAPPED: '#ef5350', CHANGES: '#ffa726' } as const;
 const SHIPMENT_TAGS = ['#ff77a8', '#26c6da', '#b06cff', '#ffca28'];
 

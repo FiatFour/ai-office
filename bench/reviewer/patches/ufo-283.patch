@@ -1,0 +1,35 @@
+diff --git a/src/parse.ts b/src/parse.ts
+index 48c2ae6fe6b51014a5d5144385a2b3a05ae008be..5e7708387d4729a742c4da4068fcc1f4a453dffc 100644
+--- a/src/parse.ts
++++ b/src/parse.ts
+@@ -198,9 +198,12 @@ const FILENAME_REGEX = /\/([^/]+)$/;
+  * parseFilename("/path/to/.hidden-file", { strict: true });
+  * ```
+  */
+-export function parseFilename(input = "", { strict }): string | undefined {
++export function parseFilename(
++  input = "",
++  opts?: { strict?: boolean },
++): string | undefined {
+   const { pathname } = parseURL(input);
+-  const matches = strict
++  const matches = opts?.strict
+     ? pathname.match(FILENAME_STRICT_REGEX)
+     : pathname.match(FILENAME_REGEX);
+   return matches ? matches[1] : undefined;
+diff --git a/test/parse.test.ts b/test/parse.test.ts
+index e3566710afd3a99e9206bbd41dc9d78e32ea12a2..1e2e7da1d40f47ea5551608c1534b5930d032daa 100644
+--- a/test/parse.test.ts
++++ b/test/parse.test.ts
+@@ -282,6 +282,11 @@ describe("parseFilename", () => {
+     { input: ["/path/to/dir/../filename.ext/", true], out: undefined },
+   ];
+ 
++  test("works without options", () => {
++    expect(parseFilename("/path/to/filename.ext")).toBe("filename.ext");
++    expect(parseFilename("/path/to/.hidden-file")).toBe(".hidden-file");
++  });
++
+   for (const t of tests) {
+     test(t.input.toString(), () => {
+       expect(

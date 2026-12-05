@@ -1,0 +1,50 @@
+diff --git a/src/cases.spec.ts b/src/cases.spec.ts
+index 5554702613150eba118bb655244bc204a17979fc..58e813160142952b2535d8f6fed2ea1f6e6a9e2e 100644
+--- a/src/cases.spec.ts
++++ b/src/cases.spec.ts
+@@ -426,7 +426,7 @@ export const MATCH_TESTS: MatchTestSet[] = [
+       { input: "/test", expected: false },
+       {
+         input: "/test//",
+-        expected: { path: "/test//", params: {} },
++        expected: false,
+       },
+     ],
+   },
+@@ -667,7 +667,7 @@ export const MATCH_TESTS: MatchTestSet[] = [
+       },
+       {
+         input: "/test//",
+-        expected: { path: "/test//", params: {} },
++        expected: { path: "/test/", params: {} },
+       },
+       {
+         input: "/test/route",
+diff --git a/src/index.ts b/src/index.ts
+index 3ba8cc7d214512775ce417407861c0b08cfb1ae2..c1a39005e89ee3c4053e9a58c9a1e0592003ef1f 100644
+--- a/src/index.ts
++++ b/src/index.ts
+@@ -475,6 +475,15 @@ export function pathToRegexp(
+ 
+       if (combinations > 0) source += "|";
+       source += toRegExpSource(tokens, delimiter, keys, data.originalPath);
++
++      // Only add an optional trailing delimiter when the path does not
++      // already end with an explicit one.
++      const last = tokens[tokens.length - 1];
++      const endsWithDelimiter =
++        last?.type === "text" && last.value.endsWith(delimiter);
++      if (trailing && !endsWithDelimiter) {
++        source += "(?:" + escape(delimiter) + "$)?";
++      }
+       combinations++;
+     });
+   }
+@@ -482,7 +491,6 @@ export function pathToRegexp(
+   process(path);
+ 
+   let pattern = `^(?:${source})`;
+-  if (trailing) pattern += "(?:" + escape(delimiter) + "$)?";
+   pattern += end ? "$" : "(?=" + escape(delimiter) + "|$)";
+ 
+   return { regexp: new RegExp(pattern, sensitive ? "" : "i"), keys };

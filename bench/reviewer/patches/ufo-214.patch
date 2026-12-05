@@ -1,0 +1,37 @@
+diff --git a/src/utils.ts b/src/utils.ts
+index b2ac7fd3ed70dbb425828abcf37d5f79500f806f..c543355d05cc351e953d2d01466cb8500a966fdd 100644
+--- a/src/utils.ts
++++ b/src/utils.ts
+@@ -12,7 +12,7 @@ const PROTOCOL_STRICT_REGEX = /^[\s\w\0+.-]{2,}:([/\\]{1,2})/;
+ const PROTOCOL_REGEX = /^[\s\w\0+.-]{2,}:([/\\]{2})?/;
+ const PROTOCOL_RELATIVE_REGEX = /^([/\\]\s*){2,}[^/\\]/;
+ const PROTOCOL_SCRIPT_RE = /^[\s\0]*(blob|data|javascript|vbscript):$/i;
+-const TRAILING_SLASH_RE = /\/$|\/\?|\/#/;
++const TRAILING_SLASH_RE = /^[^?#]*\/(?:[?#]|$)/;
+ const JOIN_LEADING_SLASH_RE = /^\.?\//;
+ 
+ /**
+diff --git a/test/trailing-slash.test.ts b/test/trailing-slash.test.ts
+index 21a1e37bcdb54eb93224218ad085e27b453692ec..c59e7df47da97263114c4f6cd7bdc1c1e978f226 100644
+--- a/test/trailing-slash.test.ts
++++ b/test/trailing-slash.test.ts
+@@ -32,6 +32,9 @@ describe("withTrailingSlash, queryParams: true", () => {
+     "foo/?123": "foo/?123",
+     "foo?123#abc": "foo/?123#abc",
+     "/#abc": "/#abc",
++    "/route?path=/": "/route/?path=/",
++    "/route?path=/#a": "/route/?path=/#a",
++    "/route/?path=/": "/route/?path=/",
+     "#abc": "#abc",
+     "#": "#",
+   };
+@@ -83,6 +86,9 @@ describe("withoutTrailingSlash, queryParams: true", () => {
+     "foo/?123#abc": "foo?123#abc",
+     "/a/#abc": "/a#abc",
+     "/#abc": "/#abc",
++    "/route?path=/": "/route?path=/",
++    "/route?path=/#a": "/route?path=/#a",
++    "/route/?path=/": "/route?path=/",
+   };
+ 
+   for (const input in tests) {
